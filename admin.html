@@ -22,7 +22,7 @@
       <button onclick="checkPIN()" class="bg-teal-700 hover:bg-teal-800 text-white w-full py-2 rounded text-sm font-bold">Masuk</button>
     </div>
 
-    <!-- Tabel Data Booking Admin -->
+    <!-- Tabel Data Admin -->
     <div id="adminContent" class="hidden">
       <div class="flex justify-between items-center mb-3">
         <h2 class="text-sm font-bold">Daftar Pengajuan Warga:</h2>
@@ -49,7 +49,6 @@
   </div>
 
   <script>
-    // FIX SUPABASE URL & KEY
     const SUPABASE_URL = "https://trygbvxxlorexdwacems.supabase.co";
     const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRyeWdidnh4bG9yZXhkd2FjZW1zIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ1MjEzNzIsImV4cCI6MjEwMDA5NzM3Mn0.ZhqNSGGyhYk4EkQ_cBHUXAr6AWp7FOorWy1YmrNAw7Q";
     const NAMA_TABEL = "bookings";
@@ -86,16 +85,16 @@
 
       tbody.innerHTML = data.map(item => `
         <tr class="border-b">
-          <td class="p-2"><b>${item.NAMA || '-'}</b><br><span class="text-slate-400">${item.RT || '-'} | ${item.WA || '-'}</span></td>
-          <td class="p-2">${item.TANGGAL || '-'}<br>${item['JAM MULAI'] || '-'}-${item['JAM SELESAI'] || '-'}</td>
-          <td class="p-2">${item.KEGIATAN || '-'}</td>
+          <td class="p-2"><b>${item.nama || '-'}</b><br><span class="text-slate-400">${item.rt || '-'} | ${item.wa || '-'}</span></td>
+          <td class="p-2">${item.tanggal || '-'}<br>${item.jam_mulai || '-'}-${item.jam_selesai || '-'}</td>
+          <td class="p-2">${item.kegiatan || '-'}</td>
           <td class="p-2">
-            <span class="px-2 py-0.5 rounded text-[10px] font-bold ${item.STATUS === 'ACC' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
-              ${item.STATUS || 'PENDING'}
+            <span class="px-2 py-0.5 rounded text-[10px] font-bold ${item.status === 'ACC' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+              ${item.status || 'Pending'}
             </span>
           </td>
           <td class="p-2 space-x-1">
-            ${item.STATUS !== 'ACC' ? `<button onclick="updateStatus(${item.id}, 'ACC')" class="bg-emerald-600 text-white px-2 py-1 rounded text-[10px] font-bold">Setujui (ACC)</button>` : ''}
+            ${item.status !== 'ACC' ? `<button onclick="updateStatus(${item.id}, 'ACC')" class="bg-emerald-600 text-white px-2 py-1 rounded text-[10px] font-bold">Setujui (ACC)</button>` : ''}
             <button onclick="deleteBooking(${item.id})" class="bg-red-500 text-white px-2 py-1 rounded text-[10px] font-bold">Hapus</button>
           </td>
         </tr>
@@ -103,7 +102,7 @@
     }
 
     async function updateStatus(id, status) {
-      const { error } = await _supabase.from(NAMA_TABEL).update({ STATUS: status }).eq('id', id);
+      const { error } = await _supabase.from(NAMA_TABEL).update({ status: status }).eq('id', id);
       if (error) alert("Gagal update: " + error.message);
       loadDataAdmin();
     }

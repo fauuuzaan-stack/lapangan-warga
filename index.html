@@ -70,7 +70,6 @@
   </main>
 
   <script>
-    // FIX SUPABASE URL & KEY
     const SUPABASE_URL = "https://trygbvxxlorexdwacems.supabase.co";
     const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRyeWdidnh4bG9yZXhkd2FjZW1zIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ1MjEzNzIsImV4cCI6MjEwMDA5NzM3Mn0.ZhqNSGGyhYk4EkQ_cBHUXAr6AWp7FOorWy1YmrNAw7Q";
     const NAMA_TABEL = "bookings";
@@ -84,7 +83,7 @@
         const { data, error } = await _supabase
           .from(NAMA_TABEL)
           .select('*')
-          .eq('STATUS', 'ACC');
+          .eq('status', 'ACC');
 
         if (error || !data || data.length === 0) {
           container.innerHTML = '<p class="text-slate-400">Belum ada jadwal terkonfirmasi.</p>';
@@ -94,8 +93,8 @@
         container.innerHTML = data.map(item => `
           <div class="p-2.5 rounded border-l-4 bg-emerald-50 border-emerald-500 text-emerald-900">
             <span class="float-right text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-200">DISETUJUI</span>
-            <p class="font-bold">${item.TANGGAL || ''} (${item['JAM MULAI'] || ''} - ${item['JAM SELESAI'] || ''})</p>
-            <p class="text-slate-600 mt-0.5">${item.KEGIATAN || ''} (${item.NAMA || ''} - ${item.RT || ''})</p>
+            <p class="font-bold">${item.tanggal} (${item.jam_mulai} - ${item.jam_selesai})</p>
+            <p class="text-slate-600 mt-0.5">${item.kegiatan} (${item.nama} - ${item.rt})</p>
           </div>
         `).join('');
       } catch (e) {
@@ -118,17 +117,16 @@
       const kegiatan = document.getElementById('kegiatan').value;
 
       const payload = {
-        NAMA: nama,
-        RT: rt,
-        WA: wa,
-        TANGGAL: tanggal,
-        "JAM MULAI": jamMulai,
-        "JAM SELESAI": jamSelesai,
-        KEGIATAN: kegiatan,
-        STATUS: 'PENDING'
+        nama: nama,
+        rt: rt,
+        wa: wa,
+        tanggal: tanggal,
+        jam_mulai: jamMulai,
+        jam_selesai: jamSelesai,
+        kegiatan: kegiatan,
+        status: 'Pending'
       };
 
-      // Simpan ke Supabase
       const { error } = await _supabase.from(NAMA_TABEL).insert([payload]);
       
       if (error) {
@@ -138,7 +136,6 @@
         return;
       }
 
-      // Kirim WA via redirect langsung (Mencegah Popup Blocked)
       const pesan = `Halo Admin Lapangan RW 09,%0A%0ASaya mengajukan booking lapangan:%0A` +
         `• Nama: ${nama} (${rt})%0A` +
         `• No WA: ${wa}%0A` +
