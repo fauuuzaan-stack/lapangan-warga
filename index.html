@@ -13,7 +13,7 @@
   <header class="bg-teal-700 text-white py-6 px-4 shadow-md">
     <div class="max-w-4xl mx-auto flex justify-between items-center">
       <div>
-        <h1 class="text-2xl font-bold">🏟️ Booking Lapangan RW 09 Gracita</h1>
+        <h1 class="text-2xl font-bold">🏟️ Lapangan Serbaguna RW 09 Gracita</h1>
         <p class="text-teal-100 text-sm mt-1">Sistem Jadwal Transparan & Realtime</p>
       </div>
       <a href="admin.html" class="text-xs bg-teal-800 hover:bg-teal-900 px-3 py-1.5 rounded text-teal-100 border border-teal-600 font-bold">Menu Admin</a>
@@ -67,7 +67,7 @@
 
     <!-- Sidebar Jadwal (Kanan) -->
     <section class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
-      <h3 class="text-sm font-bold text-teal-800 border-b pb-2">📅 Daftar Jadwal Penggunaan</h3>
+      <h3 class="text-sm font-bold text-teal-800 border-b pb-2">📅 List Jadwal Penggunaan</h3>
       
       <!-- Legend -->
       <div class="flex flex-wrap gap-1.5 text-[10px] font-semibold">
@@ -324,12 +324,12 @@
       }
 
       const dateObj = new Date(tanggal + 'T00:00:00');
-      const pesan = `Halo Admin Lapangan RW 09,%0A%0ASaya mengajukan booking lapangan:%0A` +
+      const pesan = `Halo Admin ,%0A%0ASaya mengajukan booking lapangan:%0A` +
         `• Nama: ${nama} (${rt})%0A` +
         `• No WA: ${wa}%0A` +
         `• Hari/Tgl: ${formatTanggalIndo(dateObj)}%0A` +
         `• Jam: ${jamMulai} - ${jamSelesai} WIB%0A` +
-        `• Kegiatan: ${kegiatan}%0A%0AMohon konfirmasinya. Terima kasih!`;
+        `• Kegiatan: ${kegiatan}%0A%0AMohon konfirmasinya. Terima kasih!%0A%0ALink Konfirmasi :https://rw09gracita.github.io/lapangan-warga/admin.html`;
 
       window.location.href = `https://wa.me/${NO_WA_ADMIN}?text=${pesan}`;
     }
