@@ -18,13 +18,17 @@
     <!-- PIN Sederhana -->
     <div id="pinSection" class="space-y-3 max-w-xs mx-auto my-10 text-center">
       <p class="text-sm font-semibold">Masukkan PIN Admin:</p>
-      <input type="password" id="pinInput" class="border px-3 py-2 rounded w-full text-center" placeholder="****">
-      <button onclick="checkPIN()" class="bg-teal-700 text-white w-full py-2 rounded text-sm font-bold">Masuk</button>
+      <input type="password" id="pinInput" class="border px-3 py-2 rounded w-full text-center text-lg" placeholder="****">
+      <button onclick="checkPIN()" class="bg-teal-700 hover:bg-teal-800 text-white w-full py-2 rounded text-sm font-bold">Masuk</button>
     </div>
 
     <!-- Tabel Data Booking Admin -->
     <div id="adminContent" class="hidden">
-      <h2 class="text-sm font-bold mb-3">Daftar Pengajuan Warga:</h2>
+      <div class="flex justify-between items-center mb-3">
+        <h2 class="text-sm font-bold">Daftar Pengajuan Warga:</h2>
+        <button onclick="loadDataAdmin()" class="text-xs bg-slate-200 px-2 py-1 rounded">🔄 Refresh Data</button>
+      </div>
+
       <div class="overflow-x-auto">
         <table class="w-full text-xs text-left border-collapse">
           <thead>
@@ -36,41 +40,62 @@
               <th class="p-2">Aksi</th>
             </tr>
           </thead>
-          <tbody id="tableBody"></tbody>
+          <tbody id="tableBody">
+            <tr><td colspan="5" class="p-4 text-center text-slate-400">Memuat...</td></tr>
+          </tbody>
         </table>
       </div>
     </div>
   </div>
 
   <script>
-    const SUPABASE_URL = "https://supabase.com/dashboard/project/trygbvxxlorexdwacems/settings/api-keys
-";
+    // FIX SUPABASE URL & KEY
+    const SUPABASE_URL = "https://trygbvxxlorexdwacems.supabase.co";
     const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRyeWdidnh4bG9yZXhkd2FjZW1zIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ1MjEzNzIsImV4cCI6MjEwMDA5NzM3Mn0.ZhqNSGGyhYk4EkQ_cBHUXAr6AWp7FOorWy1YmrNAw7Q";
+    const NAMA_TABEL = "Lapangan Serbaguna RW 09 Gracita";
+
     const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
     function checkPIN() {
       const pin = document.getElementById('pinInput').value;
-      if (pin === "1234") { // GANTI PIN ADMIN DI SINI
+      if (pin === "1234") { 
         document.getElementById('pinSection').classList.add('hidden');
         document.getElementById('adminContent').classList.remove('hidden');
         loadDataAdmin();
       } else {
-        alert("PIN Salah!");
+        alert("PIN Salah! Coba lagi.");
       }
     }
 
     async function loadDataAdmin() {
-      const { data } = await _supabase.from('bookings').select('*').order('id', { ascending: false });
       const tbody = document.getElementById('tableBody');
-      
+      tbody.innerHTML = '<tr><td colspan="5" class="p-4 text-center text-slate-400">Memuat data...</td></tr>';
+
+      const { data, error } = await _supabase.from(NAMA_TABEL).select('*').order('id', { ascending: false });
+
+      if (error) {
+        alert("Error Supabase: " + error.message);
+        tbody.innerHTML = `<tr><td colspan="5" class="p-4 text-center text-red-500">Gagal: ${error.message}</td></tr>`;
+        return;
+      }
+
+      if (!data || data.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="p-4 text-center text-slate-400">Belum ada pengajuan.</td></tr>';
+        return;
+      }
+
       tbody.innerHTML = data.map(item => `
         <tr class="border-b">
-          <td class="p-2"><b>${item.nama}</b><br><span class="text-slate-400">${item.rt} | ${item.wa}</span></td>
-          <td class="p-2">${item.tanggal}<br>${item.jam_mulai}-${item.jam_selesai}</td>
-          <td class="p-2">${item.kegiatan}</td>
-          <td class="p-2"><span class="px-2 py-0.5 rounded text-[10px] font-bold ${item.status === 'ACC' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${item.status}</span></td>
+          <td class="p-2"><b>${item.NAMA || '-'}</b><br><span class="text-slate-400">${item.RT || '-'} | ${item.WA || '-'}</span></td>
+          <td class="p-2">${item.TANGGAL || '-'}<br>${item['JAM MULAI'] || '-'}-${item['JAM SELESAI'] || '-'}</td>
+          <td class="p-2">${item.KEGIATAN || '-'}</td>
+          <td class="p-2">
+            <span class="px-2 py-0.5 rounded text-[10px] font-bold ${item.STATUS === 'ACC' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+              ${item.STATUS || 'PENDING'}
+            </span>
+          </td>
           <td class="p-2 space-x-1">
-            ${item.status !== 'ACC' ? `<button onclick="updateStatus(${item.id}, 'ACC')" class="bg-emerald-600 text-white px-2 py-1 rounded text-[10px] font-bold">Setujui (ACC)</button>` : ''}
+            ${item.STATUS !== 'ACC' ? `<button onclick="updateStatus(${item.id}, 'ACC')" class="bg-emerald-600 text-white px-2 py-1 rounded text-[10px] font-bold">Setujui (ACC)</button>` : ''}
             <button onclick="deleteBooking(${item.id})" class="bg-red-500 text-white px-2 py-1 rounded text-[10px] font-bold">Hapus</button>
           </td>
         </tr>
@@ -78,13 +103,15 @@
     }
 
     async function updateStatus(id, status) {
-      await _supabase.from('bookings').update({ status: status }).eq('id', id);
+      const { error } = await _supabase.from(NAMA_TABEL).update({ STATUS: status }).eq('id', id);
+      if (error) alert("Gagal update: " + error.message);
       loadDataAdmin();
     }
 
     async function deleteBooking(id) {
       if (confirm('Hapus booking ini?')) {
-        await _supabase.from('bookings').delete().eq('id', id);
+        const { error } = await _supabase.from(NAMA_TABEL).delete().eq('id', id);
+        if (error) alert("Gagal hapus: " + error.message);
         loadDataAdmin();
       }
     }

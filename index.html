@@ -3,9 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Booking Lapangan Warga RW 05</title>
+  <title>Booking Lapangan RW 09 Gracita</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Supabase JS Client -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body class="bg-slate-100 min-h-screen text-slate-800 pb-10">
@@ -13,15 +12,14 @@
   <header class="bg-teal-700 text-white py-6 px-4 shadow-md">
     <div class="max-w-4xl mx-auto flex justify-between items-center">
       <div>
-        <h1 class="text-2xl font-bold">🏟️ Booking Lapangan RW 05</h1>
+        <h1 class="text-2xl font-bold">🏟️ Booking Lapangan RW 09 Gracita</h1>
         <p class="text-teal-100 text-sm mt-1">Sistem Jadwal Transparan & Realtime</p>
       </div>
-      <a href="admin.html" class="text-xs bg-teal-800 hover:bg-teal-900 px-3 py-1.5 rounded text-teal-100 border border-teal-600">Login Admin</a>
+      <a href="admin.html" class="text-xs bg-teal-800 hover:bg-teal-900 px-3 py-1.5 rounded text-teal-100 border border-teal-600 font-bold">Menu Admin</a>
     </div>
   </header>
 
   <main class="max-w-4xl mx-auto mt-6 px-4 grid grid-cols-1 md:grid-cols-3 gap-6">
-    <!-- Form Booking -->
     <section class="md:col-span-2 bg-white p-6 rounded-xl shadow-sm border border-slate-200">
       <h2 class="text-lg font-bold text-teal-800 border-b-2 border-teal-100 pb-2 mb-4">📝 Form Pengajuan Jadwal</h2>
       <form id="bookingForm" onsubmit="handleBooking(event)" class="space-y-4">
@@ -57,13 +55,12 @@
           <label class="block text-xs font-semibold text-slate-600 mb-1">Kegiatan *</label>
           <input type="text" id="kegiatan" required placeholder="Main Voli / Badminton" class="w-full px-3 py-2 border rounded-lg text-sm">
         </div>
-        <button type="submit" class="w-full bg-emerald-600 text-white font-bold py-2.5 rounded-lg text-sm hover:bg-emerald-700">
+        <button type="submit" id="btnSubmit" class="w-full bg-emerald-600 text-white font-bold py-2.5 rounded-lg text-sm hover:bg-emerald-700 transition">
           📲 Kirim Pengajuan via WA Admin
         </button>
       </form>
     </section>
 
-    <!-- Sidebar Jadwal Realtime -->
     <section class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
       <h3 class="text-sm font-bold text-teal-800 border-b pb-2 mb-3">📅 Jadwal Terkonfirmasi</h3>
       <div id="jadwalList" class="space-y-2 text-xs">
@@ -73,59 +70,83 @@
   </main>
 
   <script>
-    // MASUKKAN URL & KEY SUPABASE KAMU DI SINI
-    const SUPABASE_URL = "https://supabase.com/dashboard/project/trygbvxxlorexdwacems/settings/api-keys
-";
+    // FIX SUPABASE URL & KEY
+    const SUPABASE_URL = "https://trygbvxxlorexdwacems.supabase.co";
     const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRyeWdidnh4bG9yZXhkd2FjZW1zIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ1MjEzNzIsImV4cCI6MjEwMDA5NzM3Mn0.ZhqNSGGyhYk4EkQ_cBHUXAr6AWp7FOorWy1YmrNAw7Q";
-    const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-    const NO_WA_ADMIN = "6285691760959"; // Ganti No WA Admin
+    const NAMA_TABEL = "Lapangan Serbaguna RW 09 Gracita";
+    const NO_WA_ADMIN = "6285691760959";
 
-    // Load Jadwal dari Database
+    const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
     async function loadJadwal() {
       const container = document.getElementById('jadwalList');
-      const { data, error } = await _supabase
-        .from('bookings')
-        .select('*')
-        .order('tanggal', { ascending: true });
+      try {
+        const { data, error } = await _supabase
+          .from(NAMA_TABEL)
+          .select('*')
+          .eq('STATUS', 'ACC');
 
-      if (error || !data || data.length === 0) {
-        container.innerHTML = '<p class="text-slate-400">Belum ada jadwal terisi.</p>';
-        return;
-      }
+        if (error || !data || data.length === 0) {
+          container.innerHTML = '<p class="text-slate-400">Belum ada jadwal terkonfirmasi.</p>';
+          return;
+        }
 
-      container.innerHTML = data.map(item => {
-        let statusBg = item.status === 'ACC' ? 'bg-emerald-100 border-emerald-500 text-emerald-800' : 'bg-amber-100 border-amber-500 text-amber-800';
-        return `
-          <div class="p-2.5 rounded border-l-4 ${statusBg}">
-            <span class="float-right text-[10px] font-bold px-1.5 py-0.5 rounded ${item.status === 'ACC' ? 'bg-emerald-200' : 'bg-amber-200'}">${item.status}</span>
-            <p class="font-bold">${item.tanggal} (${item.jam_mulai}-${item.jam_selesai})</p>
-            <p class="text-slate-600 mt-0.5">${item.kegiatan} (${item.nama} - ${item.rt})</p>
+        container.innerHTML = data.map(item => `
+          <div class="p-2.5 rounded border-l-4 bg-emerald-50 border-emerald-500 text-emerald-900">
+            <span class="float-right text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-200">DISETUJUI</span>
+            <p class="font-bold">${item.TANGGAL || ''} (${item['JAM MULAI'] || ''} - ${item['JAM SELESAI'] || ''})</p>
+            <p class="text-slate-600 mt-0.5">${item.KEGIATAN || ''} (${item.NAMA || ''} - ${item.RT || ''})</p>
           </div>
-        `;
-      }).join('');
+        `).join('');
+      } catch (e) {
+        container.innerHTML = '<p class="text-slate-400">Gagal memuat data.</p>';
+      }
     }
 
     async function handleBooking(e) {
       e.preventDefault();
+      const btn = document.getElementById('btnSubmit');
+      btn.innerText = "Mengirim...";
+      btn.disabled = true;
+
+      const nama = document.getElementById('nama').value;
+      const rt = document.getElementById('rt').value;
+      const wa = document.getElementById('wa').value;
+      const tanggal = document.getElementById('tanggal').value;
+      const jamMulai = document.getElementById('jamMulai').value;
+      const jamSelesai = document.getElementById('jamSelesai').value;
+      const kegiatan = document.getElementById('kegiatan').value;
+
       const payload = {
-        nama: document.getElementById('nama').value,
-        rt: document.getElementById('rt').value,
-        wa: document.getElementById('wa').value,
-        tanggal: document.getElementById('tanggal').value,
-        jam_mulai: document.getElementById('jamMulai').value,
-        jam_selesai: document.getElementById('jamSelesai').value,
-        kegiatan: document.getElementById('kegiatan').value,
-        status: 'Pending'
+        NAMA: nama,
+        RT: rt,
+        WA: wa,
+        TANGGAL: tanggal,
+        "JAM MULAI": jamMulai,
+        "JAM SELESAI": jamSelesai,
+        KEGIATAN: kegiatan,
+        STATUS: 'PENDING'
       };
 
       // Simpan ke Supabase
-      const { error } = await _supabase.from('bookings').insert([payload]);
-      if (error) { alert('Gagal menyimpan booking'); return; }
+      const { error } = await _supabase.from(NAMA_TABEL).insert([payload]);
+      
+      if (error) {
+        alert("Gagal menyimpan ke database: " + error.message);
+        btn.innerText = "📲 Kirim Pengajuan via WA Admin";
+        btn.disabled = false;
+        return;
+      }
 
-      // Kirim WA
-      const pesan = `Halo Admin Lapangan,%0A%0APengajuan Booking Baru:%0A• Nama: ${payload.nama} (${payload.rt})%0A• Tgl: ${payload.tanggal} (${payload.jam_mulai}-${payload.jam_selesai})%0A• Kegiatan: ${payload.kegiatan}`;
-      window.open(`https://wa.me/${6285691760959}?text=${pesan}`, '_blank');
-      location.reload();
+      // Kirim WA via redirect langsung (Mencegah Popup Blocked)
+      const pesan = `Halo Admin Lapangan RW 09,%0A%0ASaya mengajukan booking lapangan:%0A` +
+        `• Nama: ${nama} (${rt})%0A` +
+        `• No WA: ${wa}%0A` +
+        `• Tanggal: ${tanggal}%0A` +
+        `• Jam: ${jamMulai} - ${jamSelesai} WIB%0A` +
+        `• Kegiatan: ${kegiatan}%0A%0AMohon konfirmasinya. Terima kasih!`;
+
+      window.location.href = `https://wa.me/${NO_WA_ADMIN}?text=${pesan}`;
     }
 
     loadJadwal();
