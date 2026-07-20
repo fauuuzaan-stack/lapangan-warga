@@ -78,7 +78,7 @@
 ";
     const SUPABASE_KEY = "sb_publishable_CRVPxCPiN7YyIyUp97QjJA_3APUsuD2";
     const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-    const NO_WA_ADMIN = "6281234567890"; // Ganti No WA Admin
+    const NO_WA_ADMIN = "6285691760959"; // Ganti No WA Admin
 
     // Load Jadwal dari Database
     async function loadJadwal() {
@@ -124,7 +124,7 @@
 
       // Kirim WA
       const pesan = `Halo Admin Lapangan,%0A%0APengajuan Booking Baru:%0A• Nama: ${payload.nama} (${payload.rt})%0A• Tgl: ${payload.tanggal} (${payload.jam_mulai}-${payload.jam_selesai})%0A• Kegiatan: ${payload.kegiatan}`;
-      window.open(`https://wa.me/${NO_WA_ADMIN}?text=${pesan}`, '_blank');
+      window.open(`https://wa.me/${6285691760959}?text=${pesan}`, '_blank');
       location.reload();
     }
 
