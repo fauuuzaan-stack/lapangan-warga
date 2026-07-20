@@ -9,7 +9,7 @@
 </head>
 <body class="bg-slate-100 min-h-screen text-slate-800 p-4">
 
-  <div class="max-w-3xl mx-auto bg-white p-6 rounded-xl shadow-md border">
+  <div class="max-w-4xl mx-auto bg-white p-6 rounded-xl shadow-md border">
     <div class="flex justify-between items-center border-b pb-4 mb-4">
       <h1 class="text-xl font-bold text-teal-800">⚙️ Dashboard Admin (Pak RT)</h1>
       <a href="index.html" class="text-xs text-teal-600 hover:underline">← Kembali ke Web Warga</a>
@@ -23,8 +23,35 @@
     </div>
 
     <!-- Tabel Data Admin -->
-    <div id="adminContent" class="hidden">
-      <div class="flex justify-between items-center mb-3">
+    <div id="adminContent" class="hidden space-y-6">
+      
+      <!-- Form Tambah Jadwal Rutin/Tetap oleh Admin -->
+      <div class="bg-slate-50 p-4 rounded-lg border border-slate-200">
+        <h3 class="text-xs font-bold text-teal-800 mb-2">➕ Tambah Jadwal Rutin Tetap (Admin Only)</h3>
+        <form onsubmit="addJadwalRutin(event)" class="grid grid-cols-2 md:grid-cols-4 gap-2 text-xs">
+          <input type="text" id="rNama" placeholder="Nama/Pengurus" required class="p-1.5 border rounded">
+          <input type="text" id="rKegiatan" placeholder="Kegiatan (Badminton)" required class="p-1.5 border rounded">
+          <select id="rRutin" class="p-1.5 border rounded bg-white font-bold text-teal-800">
+            <option value="sabtu">Setiap Sabtu</option>
+            <option value="minggu">Setiap Minggu</option>
+            <option value="senin">Setiap Senin</option>
+            <option value="selasa">Setiap Selasa</option>
+            <option value="rabu">Setiap Rabu</option>
+            <option value="kamis">Setiap Kamis</option>
+            <option value="jumat">Setiap Jumat</option>
+            <option value="setiap hari">Setiap Hari</option>
+          </select>
+          <div class="flex gap-1">
+            <input type="time" id="rMulai" required class="p-1.5 border rounded w-1/2">
+            <input type="time" id="rSelesai" required class="p-1.5 border rounded w-1/2">
+          </div>
+          <button type="submit" class="col-span-2 md:col-span-4 bg-teal-700 text-white py-1.5 rounded font-bold hover:bg-teal-800 mt-1">
+            + Simpan Jadwal Rutin
+          </button>
+        </form>
+      </div>
+
+      <div class="flex justify-between items-center">
         <h2 class="text-sm font-bold">Daftar Pengajuan Warga:</h2>
         <button onclick="loadDataAdmin()" class="text-xs bg-slate-200 px-2 py-1 rounded">🔄 Refresh Data</button>
       </div>
@@ -34,14 +61,15 @@
           <thead>
             <tr class="bg-slate-100 border-b">
               <th class="p-2">Pemesan</th>
-              <th class="p-2">Jadwal</th>
+              <th class="p-2">Jadwal/Tanggal</th>
               <th class="p-2">Kegiatan</th>
+              <th class="p-2">Jenis/Rutin</th>
               <th class="p-2">Status</th>
               <th class="p-2">Aksi</th>
             </tr>
           </thead>
           <tbody id="tableBody">
-            <tr><td colspan="5" class="p-4 text-center text-slate-400">Memuat...</td></tr>
+            <tr><td colspan="6" class="p-4 text-center text-slate-400">Memuat...</td></tr>
           </tbody>
         </table>
       </div>
@@ -62,32 +90,33 @@
         document.getElementById('adminContent').classList.remove('hidden');
         loadDataAdmin();
       } else {
-        alert("PIN Salah! Coba lagi.");
+        alert("PIN Salah!");
       }
     }
 
     async function loadDataAdmin() {
       const tbody = document.getElementById('tableBody');
-      tbody.innerHTML = '<tr><td colspan="5" class="p-4 text-center text-slate-400">Memuat data...</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="6" class="p-4 text-center text-slate-400">Memuat data...</td></tr>';
 
       const { data, error } = await _supabase.from(NAMA_TABEL).select('*').order('id', { ascending: false });
 
       if (error) {
         alert("Error Supabase: " + error.message);
-        tbody.innerHTML = `<tr><td colspan="5" class="p-4 text-center text-red-500">Gagal: ${error.message}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-red-500">Gagal: ${error.message}</td></tr>`;
         return;
       }
 
       if (!data || data.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="5" class="p-4 text-center text-slate-400">Belum ada pengajuan.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="6" class="p-4 text-center text-slate-400">Belum ada pengajuan.</td></tr>';
         return;
       }
 
       tbody.innerHTML = data.map(item => `
         <tr class="border-b">
           <td class="p-2"><b>${item.nama || '-'}</b><br><span class="text-slate-400">${item.rt || '-'} | ${item.wa || '-'}</span></td>
-          <td class="p-2">${item.tanggal || '-'}<br>${item.jam_mulai || '-'}-${item.jam_selesai || '-'}</td>
+          <td class="p-2">${item.tanggal || 'RUTIN'}<br>${item.jam_mulai || '-'}-${item.jam_selesai || '-'}</td>
           <td class="p-2">${item.kegiatan || '-'}</td>
+          <td class="p-2"><span class="font-bold text-purple-700">${item.is_rutin || 'tidak'}</span></td>
           <td class="p-2">
             <span class="px-2 py-0.5 rounded text-[10px] font-bold ${item.status === 'ACC' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
               ${item.status || 'Pending'}
@@ -99,6 +128,26 @@
           </td>
         </tr>
       `).join('');
+    }
+
+    async function addJadwalRutin(e) {
+      e.preventDefault();
+      const payload = {
+        nama: document.getElementById('rNama').value,
+        rt: 'Pengurus RW',
+        wa: '081234567890',
+        tanggal: '',
+        jam_mulai: document.getElementById('rMulai').value,
+        jam_selesai: document.getElementById('rSelesai').value,
+        kegiatan: document.getElementById('rKegiatan').value,
+        status: 'ACC',
+        is_rutin: document.getElementById('rRutin').value
+      };
+
+      const { error } = await _supabase.from(NAMA_TABEL).insert([payload]);
+      if (error) { alert("Gagal simpan: " + error.message); return; }
+      alert("Jadwal Rutin Berhasil Ditambahkan!");
+      loadDataAdmin();
     }
 
     async function updateStatus(id, status) {
