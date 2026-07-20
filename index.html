@@ -9,6 +9,7 @@
 </head>
 <body class="bg-slate-100 min-h-screen text-slate-800 pb-10">
 
+  <!-- Header Banner -->
   <header class="bg-teal-700 text-white py-6 px-4 shadow-md">
     <div class="max-w-4xl mx-auto flex justify-between items-center">
       <div>
@@ -19,7 +20,10 @@
     </div>
   </header>
 
+  <!-- Main Content -->
   <main class="max-w-4xl mx-auto mt-6 px-4 grid grid-cols-1 md:grid-cols-3 gap-6">
+    
+    <!-- Form Booking (Kiri) -->
     <section class="md:col-span-2 bg-white p-6 rounded-xl shadow-sm border border-slate-200">
       <h2 class="text-lg font-bold text-teal-800 border-b-2 border-teal-100 pb-2 mb-4">📝 Form Pengajuan Jadwal</h2>
       <form id="bookingForm" onsubmit="handleBooking(event)" class="space-y-4">
@@ -61,12 +65,22 @@
       </form>
     </section>
 
-    <section class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
-      <h3 class="text-sm font-bold text-teal-800 border-b pb-2 mb-3">📅 Jadwal Terkonfirmasi</h3>
+    <!-- Sidebar Jadwal (Kanan) -->
+    <section class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
+      <h3 class="text-sm font-bold text-teal-800 border-b pb-2">📅 Daftar Jadwal Penggunaan</h3>
+      
+      <!-- Legend / Keterangan Status -->
+      <div class="flex gap-2 text-[10px] font-semibold">
+        <span class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded border border-emerald-300">✓ Disetujui</span>
+        <span class="bg-amber-100 text-amber-800 px-2 py-0.5 rounded border border-amber-300">⏳ Menunggu ACC</span>
+      </div>
+
+      <!-- Container Daftar Jadwal -->
       <div id="jadwalList" class="space-y-2 text-xs">
         <p class="text-slate-400 italic">Memuat jadwal...</p>
       </div>
     </section>
+
   </main>
 
   <script>
@@ -77,36 +91,81 @@
 
     const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
+    // Fungsi Format Tanggal Indonesia (Contoh: Senin, 20 Juli 2026)
+    function formatTanggalIndo(tanggalStr) {
+      if (!tanggalStr) return '-';
+      const opsi = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+      const date = new Date(tanggalStr + 'T00:00:00');
+      return date.toLocaleDateString('id-ID', opsi);
+    }
+
+    // Load Jadwal Realtime (Tampil 10 Data Terdekat & Terbaru)
     async function loadJadwal() {
       const container = document.getElementById('jadwalList');
       try {
         const { data, error } = await _supabase
           .from(NAMA_TABEL)
           .select('*')
-          .eq('status', 'ACC');
+          .in('status', ['ACC', 'Pending']) // Tampilkan ACC dan Pending
+          .order('tanggal', { ascending: true }) // Urutkan tanggal terdekat
+          .order('jam_mulai', { ascending: true })
+          .limit(10); // Batasi maksimal 10 tampilan
 
         if (error || !data || data.length === 0) {
-          container.innerHTML = '<p class="text-slate-400">Belum ada jadwal terkonfirmasi.</p>';
+          container.innerHTML = '<p class="text-slate-400 italic">Belum ada jadwal yang terisi/diajukan.</p>';
           return;
         }
 
-        container.innerHTML = data.map(item => `
-          <div class="p-2.5 rounded border-l-4 bg-emerald-50 border-emerald-500 text-emerald-900">
-            <span class="float-right text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-200">DISETUJUI</span>
-            <p class="font-bold">${item.tanggal} (${item.jam_mulai} - ${item.jam_selesai})</p>
-            <p class="text-slate-600 mt-0.5">${item.kegiatan} (${item.nama} - ${item.rt})</p>
-          </div>
-        `).join('');
+        container.innerHTML = data.map(item => {
+          const isACC = item.status === 'ACC';
+          const bgCard = isACC ? 'bg-emerald-50 border-emerald-500 text-emerald-950' : 'bg-amber-50 border-amber-500 text-amber-950';
+          const badgeBg = isACC ? 'bg-emerald-200 text-emerald-800' : 'bg-amber-200 text-amber-800';
+          const badgeText = isACC ? 'DISETUJUI' : 'PENDING';
+
+          return `
+            <div class="p-2.5 rounded border-l-4 ${bgCard} shadow-sm">
+              <span class="float-right text-[9px] font-bold px-1.5 py-0.5 rounded ${badgeBg}">${badgeText}</span>
+              <p class="font-bold">${formatTanggalIndo(item.tanggal)}</p>
+              <p class="text-[11px] font-semibold text-slate-700 mt-0.5">⏰ ${item.jam_mulai} - ${item.jam_selesai} WIB</p>
+              <p class="text-slate-600 mt-1">🏀 ${item.kegiatan} (${item.nama} - ${item.rt})</p>
+            </div>
+          `;
+        }).join('');
       } catch (e) {
-        container.innerHTML = '<p class="text-slate-400">Gagal memuat data.</p>';
+        container.innerHTML = '<p class="text-slate-400">Gagal memuat jadwal.</p>';
       }
     }
 
+    // Fungsi Pengecekan Jadwal Bentrok
+    async function cekJadwalBentrok(tanggal, jamMulaiBaru, jamSelesaiBaru) {
+      const { data } = await _supabase
+        .from(NAMA_TABEL)
+        .select('*')
+        .eq('tanggal', tanggal)
+        .in('status', ['ACC', 'Pending']);
+
+      if (!data || data.length === 0) return false; // Tidak ada bentrok
+
+      // Cek overlap jam
+      for (let booking of data) {
+        const mulaiLama = booking.jam_mulai;
+        const selesaiLama = booking.jam_selesai;
+
+        if (
+          (jamMulaiBaru >= mulaiLama && jamMulaiBaru < selesaiLama) ||
+          (jamSelesaiBaru > mulaiLama && jamSelesaiBaru <= selesaiLama) ||
+          (jamMulaiBaru <= mulaiLama && jamSelesaiBaru >= selesaiLama)
+        ) {
+          return true; // Ada bentrok!
+        }
+      }
+      return false;
+    }
+
+    // Handler Submit Form
     async function handleBooking(e) {
       e.preventDefault();
       const btn = document.getElementById('btnSubmit');
-      btn.innerText = "Mengirim...";
-      btn.disabled = true;
 
       const nama = document.getElementById('nama').value;
       const rt = document.getElementById('rt').value;
@@ -115,6 +174,25 @@
       const jamMulai = document.getElementById('jamMulai').value;
       const jamSelesai = document.getElementById('jamSelesai').value;
       const kegiatan = document.getElementById('kegiatan').value;
+
+      if (jamMulai >= jamSelesai) {
+        alert("Jam Selesai harus lebih lambat dari Jam Mulai!");
+        return;
+      }
+
+      btn.innerText = "Mengecek Jadwal...";
+      btn.disabled = true;
+
+      // 1. Cek Bentrok
+      const bentrok = await cekJadwalBentrok(tanggal, jamMulai, jamSelesai);
+      if (bentrok) {
+        alert(`⚠️ MOHON MAAF!\n\nJadwal pada tanggal ${formatTanggalIndo(tanggal)} jam ${jamMulai} - ${jamSelesai} WIB SUDAH TERISI atau sedang menunggu persetujuan (Pending).\n\nSilakan pilih jam atau tanggal lain!`);
+        btn.innerText = "📲 Kirim Pengajuan via WA Admin";
+        btn.disabled = false;
+        return;
+      }
+
+      btn.innerText = "Mengirim...";
 
       const payload = {
         nama: nama,
@@ -127,6 +205,7 @@
         status: 'Pending'
       };
 
+      // 2. Simpan ke Supabase
       const { error } = await _supabase.from(NAMA_TABEL).insert([payload]);
       
       if (error) {
@@ -136,10 +215,11 @@
         return;
       }
 
+      // 3. Format Pesan WA & Redirect
       const pesan = `Halo Admin Lapangan RW 09,%0A%0ASaya mengajukan booking lapangan:%0A` +
         `• Nama: ${nama} (${rt})%0A` +
         `• No WA: ${wa}%0A` +
-        `• Tanggal: ${tanggal}%0A` +
+        `• Hari/Tgl: ${formatTanggalIndo(tanggal)}%0A` +
         `• Jam: ${jamMulai} - ${jamSelesai} WIB%0A` +
         `• Kegiatan: ${kegiatan}%0A%0AMohon konfirmasinya. Terima kasih!`;
 
