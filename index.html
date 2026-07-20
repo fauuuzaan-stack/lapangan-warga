@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Booking Lapangan Warga RW 05</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Supabase JS Client -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body class="bg-slate-100 min-h-screen text-slate-800 pb-10">
+
+  <header class="bg-teal-700 text-white py-6 px-4 shadow-md">
+    <div class="max-w-4xl mx-auto flex justify-between items-center">
+      <div>
+        <h1 class="text-2xl font-bold">🏟️ Booking Lapangan RW 05</h1>
+        <p class="text-teal-100 text-sm mt-1">Sistem Jadwal Transparan & Realtime</p>
+      </div>
+      <a href="admin.html" class="text-xs bg-teal-800 hover:bg-teal-900 px-3 py-1.5 rounded text-teal-100 border border-teal-600">Login Admin</a>
+    </div>
+  </header>
+
+  <main class="max-w-4xl mx-auto mt-6 px-4 grid grid-cols-1 md:grid-cols-3 gap-6">
+    <!-- Form Booking -->
+    <section class="md:col-span-2 bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+      <h2 class="text-lg font-bold text-teal-800 border-b-2 border-teal-100 pb-2 mb-4">📝 Form Pengajuan Jadwal</h2>
+      <form id="bookingForm" onsubmit="handleBooking(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Pemesan *</label>
+          <input type="text" id="nama" required placeholder="Contoh: Budi Santoso" class="w-full px-3 py-2 border rounded-lg text-sm">
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Asal RT *</label>
+            <input type="text" id="rt" required placeholder="RT 03" class="w-full px-3 py-2 border rounded-lg text-sm">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">No. WhatsApp *</label>
+            <input type="tel" id="wa" required placeholder="081234567890" class="w-full px-3 py-2 border rounded-lg text-sm">
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal *</label>
+            <input type="date" id="tanggal" required class="w-full px-2 py-2 border rounded-lg text-sm">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Mulai *</label>
+            <input type="time" id="jamMulai" required class="w-full px-2 py-2 border rounded-lg text-sm">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Selesai *</label>
+            <input type="time" id="jamSelesai" required class="w-full px-2 py-2 border rounded-lg text-sm">
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Kegiatan *</label>
+          <input type="text" id="kegiatan" required placeholder="Main Voli / Badminton" class="w-full px-3 py-2 border rounded-lg text-sm">
+        </div>
+        <button type="submit" class="w-full bg-emerald-600 text-white font-bold py-2.5 rounded-lg text-sm hover:bg-emerald-700">
+          📲 Kirim Pengajuan via WA Admin
+        </button>
+      </form>
+    </section>
+
+    <!-- Sidebar Jadwal Realtime -->
+    <section class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+      <h3 class="text-sm font-bold text-teal-800 border-b pb-2 mb-3">📅 Jadwal Terkonfirmasi</h3>
+      <div id="jadwalList" class="space-y-2 text-xs">
+        <p class="text-slate-400 italic">Memuat jadwal...</p>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // MASUKKAN URL & KEY SUPABASE KAMU DI SINI
+    const SUPABASE_URL = "https://supabase.com/dashboard/project/trygbvxxlorexdwacems/settings/api-keys
+";
+    const SUPABASE_KEY = "sb_publishable_CRVPxCPiN7YyIyUp97QjJA_3APUsuD2";
+    const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    const NO_WA_ADMIN = "6281234567890"; // Ganti No WA Admin
+
+    // Load Jadwal dari Database
+    async function loadJadwal() {
+      const container = document.getElementById('jadwalList');
+      const { data, error } = await _supabase
+        .from('bookings')
+        .select('*')
+        .order('tanggal', { ascending: true });
+
+      if (error || !data || data.length === 0) {
+        container.innerHTML = '<p class="text-slate-400">Belum ada jadwal terisi.</p>';
+        return;
+      }
+
+      container.innerHTML = data.map(item => {
+        let statusBg = item.status === 'ACC' ? 'bg-emerald-100 border-emerald-500 text-emerald-800' : 'bg-amber-100 border-amber-500 text-amber-800';
+        return `
+          <div class="p-2.5 rounded border-l-4 ${statusBg}">
+            <span class="float-right text-[10px] font-bold px-1.5 py-0.5 rounded ${item.status === 'ACC' ? 'bg-emerald-200' : 'bg-amber-200'}">${item.status}</span>
+            <p class="font-bold">${item.tanggal} (${item.jam_mulai}-${item.jam_selesai})</p>
+            <p class="text-slate-600 mt-0.5">${item.kegiatan} (${item.nama} - ${item.rt})</p>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function handleBooking(e) {
+      e.preventDefault();
+      const payload = {
+        nama: document.getElementById('nama').value,
+        rt: document.getElementById('rt').value,
+        wa: document.getElementById('wa').value,
+        tanggal: document.getElementById('tanggal').value,
+        jam_mulai: document.getElementById('jamMulai').value,
+        jam_selesai: document.getElementById('jamSelesai').value,
+        kegiatan: document.getElementById('kegiatan').value,
+        status: 'Pending'
+      };
+
+      // Simpan ke Supabase
+      const { error } = await _supabase.from('bookings').insert([payload]);
+      if (error) { alert('Gagal menyimpan booking'); return; }
+
+      // Kirim WA
+      const pesan = `Halo Admin Lapangan,%0A%0APengajuan Booking Baru:%0A• Nama: ${payload.nama} (${payload.rt})%0A• Tgl: ${payload.tanggal} (${payload.jam_mulai}-${payload.jam_selesai})%0A• Kegiatan: ${payload.kegiatan}`;
+      window.open(`https://wa.me/${NO_WA_ADMIN}?text=${pesan}`, '_blank');
+      location.reload();
+    }
+
+    loadJadwal();
+  </script>
+</body>
+</html>

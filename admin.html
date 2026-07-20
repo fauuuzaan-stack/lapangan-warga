@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard Admin Lapangan</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body class="bg-slate-100 min-h-screen text-slate-800 p-4">
+
+  <div class="max-w-3xl mx-auto bg-white p-6 rounded-xl shadow-md border">
+    <div class="flex justify-between items-center border-b pb-4 mb-4">
+      <h1 class="text-xl font-bold text-teal-800">⚙️ Dashboard Admin (Pak RT)</h1>
+      <a href="index.html" class="text-xs text-teal-600 hover:underline">← Kembali ke Web Warga</a>
+    </div>
+
+    <!-- PIN Sederhana -->
+    <div id="pinSection" class="space-y-3 max-w-xs mx-auto my-10 text-center">
+      <p class="text-sm font-semibold">Masukkan PIN Admin:</p>
+      <input type="password" id="pinInput" class="border px-3 py-2 rounded w-full text-center" placeholder="****">
+      <button onclick="checkPIN()" class="bg-teal-700 text-white w-full py-2 rounded text-sm font-bold">Masuk</button>
+    </div>
+
+    <!-- Tabel Data Booking Admin -->
+    <div id="adminContent" class="hidden">
+      <h2 class="text-sm font-bold mb-3">Daftar Pengajuan Warga:</h2>
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-100 border-b">
+              <th class="p-2">Pemesan</th>
+              <th class="p-2">Jadwal</th>
+              <th class="p-2">Kegiatan</th>
+              <th class="p-2">Status</th>
+              <th class="p-2">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://supabase.com/dashboard/project/trygbvxxlorexdwacems/settings/api-keys
+";
+    const SUPABASE_KEY = "sb_publishable_CRVPxCPiN7YyIyUp97QjJA_3APUsuD2";
+    const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    function checkPIN() {
+      const pin = document.getElementById('pinInput').value;
+      if (pin === "1234") { // GANTI PIN ADMIN DI SINI
+        document.getElementById('pinSection').classList.add('hidden');
+        document.getElementById('adminContent').classList.remove('hidden');
+        loadDataAdmin();
+      } else {
+        alert("PIN Salah!");
+      }
+    }
+
+    async function loadDataAdmin() {
+      const { data } = await _supabase.from('bookings').select('*').order('id', { ascending: false });
+      const tbody = document.getElementById('tableBody');
+      
+      tbody.innerHTML = data.map(item => `
+        <tr class="border-b">
+          <td class="p-2"><b>${item.nama}</b><br><span class="text-slate-400">${item.rt} | ${item.wa}</span></td>
+          <td class="p-2">${item.tanggal}<br>${item.jam_mulai}-${item.jam_selesai}</td>
+          <td class="p-2">${item.kegiatan}</td>
+          <td class="p-2"><span class="px-2 py-0.5 rounded text-[10px] font-bold ${item.status === 'ACC' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${item.status}</span></td>
+          <td class="p-2 space-x-1">
+            ${item.status !== 'ACC' ? `<button onclick="updateStatus(${item.id}, 'ACC')" class="bg-emerald-600 text-white px-2 py-1 rounded text-[10px] font-bold">Setujui (ACC)</button>` : ''}
+            <button onclick="deleteBooking(${item.id})" class="bg-red-500 text-white px-2 py-1 rounded text-[10px] font-bold">Hapus</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    async function updateStatus(id, status) {
+      await _supabase.from('bookings').update({ status: status }).eq('id', id);
+      loadDataAdmin();
+    }
+
+    async function deleteBooking(id) {
+      if (confirm('Hapus booking ini?')) {
+        await _supabase.from('bookings').delete().eq('id', id);
+        loadDataAdmin();
+      }
+    }
+  </script>
+</body>
+</html>
