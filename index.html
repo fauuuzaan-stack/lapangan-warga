@@ -13,8 +13,8 @@
   <header class="bg-teal-700 text-white py-6 px-4 shadow-md">
     <div class="max-w-4xl mx-auto flex justify-between items-center">
       <div>
-        <h1 class="text-2xl font-bold">🏟️ Lapangan Serbaguna RW 09 Gracita</h1>
-        <p class="text-teal-100 text-sm mt-1">Sistem Jadwal Transparan & Realtime</p>
+        <h1 class="text-2xl font-bold">🏟️ Booking Lapangan RW 09 Gracita</h1>
+        <p class="text-teal-100 text-sm mt-1">Sistem Jadwal Transparan & Auto-Booking Realtime</p>
       </div>
       <a href="admin.html" class="text-xs bg-teal-800 hover:bg-teal-900 px-3 py-1.5 rounded text-teal-100 border border-teal-600 font-bold">Menu Admin</a>
     </div>
@@ -60,20 +60,19 @@
           <input type="text" id="kegiatan" required placeholder="Main Voli / Badminton" class="w-full px-3 py-2 border rounded-lg text-sm">
         </div>
         <button type="submit" id="btnSubmit" class="w-full bg-emerald-600 text-white font-bold py-2.5 rounded-lg text-sm hover:bg-emerald-700 transition">
-          📲 Kirim Pengajuan via WA Admin
+          ⚡ Booking Jadwal Sekarang
         </button>
       </form>
     </section>
 
     <!-- Sidebar Jadwal (Kanan) -->
     <section class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
-      <h3 class="text-sm font-bold text-teal-800 border-b pb-2">📅 List Jadwal Penggunaan</h3>
+      <h3 class="text-sm font-bold text-teal-800 border-b pb-2">📅 Daftar Jadwal Aktif</h3>
       
-      <!-- Legend -->
+      <!-- Keterangan Status -->
       <div class="flex flex-wrap gap-1.5 text-[10px] font-semibold">
-        <span class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded border border-emerald-300">✓ Disetujui</span>
-        <span class="bg-purple-100 text-purple-800 px-2 py-0.5 rounded border border-purple-300">🔄 Rutin</span>
-        <span class="bg-amber-100 text-amber-800 px-2 py-0.5 rounded border border-amber-300">⏳ Pending</span>
+        <span class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded border border-emerald-300">✓ TERBOOKING</span>
+        <span class="bg-purple-100 text-purple-800 px-2 py-0.5 rounded border border-purple-300">🔄 RUTIN</span>
       </div>
 
       <!-- Container Daftar Jadwal -->
@@ -88,11 +87,9 @@
     const SUPABASE_URL = "https://trygbvxxlorexdwacems.supabase.co";
     const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRyeWdidnh4bG9yZXhkd2FjZW1zIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ1MjEzNzIsImV4cCI6MjEwMDA5NzM3Mn0.ZhqNSGGyhYk4EkQ_cBHUXAr6AWp7FOorWy1YmrNAw7Q";
     const NAMA_TABEL = "bookings";
-    const NO_WA_ADMIN = "6285691760959";
 
     const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-    // Map Nama Hari ke Angka JavaScript (0 = Minggu, 6 = Sabtu)
     const MAP_HARI = { "minggu": 0, "senin": 1, "selasa": 2, "rabu": 3, "kamis": 4, "jumat": 5, "sabtu": 6 };
 
     function formatTanggalIndo(dateObj) {
@@ -100,7 +97,6 @@
       return dateObj.toLocaleDateString('id-ID', opsi);
     }
 
-    // Mendapatkan tanggal-tanggal mendatang untuk hari rutin (misal 4 Sabtu ke depan)
     function getDatesForDay(dayIndex, count = 4) {
       const dates = [];
       let today = new Date();
@@ -118,53 +114,85 @@
       return dates;
     }
 
-    // Load & Generate Jadwal Realtime (Jadwal Sekali + Jadwal Rutin Otomatis)
+    // Load Jadwal & Filter Otomatis Waktu yang Sudah Lewat
     async function loadJadwal() {
       const container = document.getElementById('jadwalList');
       try {
         const { data, error } = await _supabase
           .from(NAMA_TABEL)
-          .select('*')
-          .in('status', ['ACC', 'Pending']);
+          .select('*');
 
         if (error || !data || data.length === 0) {
-          container.innerHTML = '<p class="text-slate-400 italic">Belum ada jadwal yang terisi/diajukan.</p>';
+          container.innerHTML = '<p class="text-slate-400 italic">Belum ada jadwal aktif saat ini.</p>';
           return;
         }
 
+        const now = new Date(); // Waktu saat ini
         let allDisplayData = [];
 
         data.forEach(item => {
           const isRutin = item.is_rutin && item.is_rutin.toLowerCase() !== 'tidak';
 
           if (isRutin) {
-            // Jika booking rutin (contoh: "sabtu" atau "setiap hari")
             const valRutin = item.is_rutin.toLowerCase().trim();
 
             if (valRutin === 'setiap hari') {
-              // Tampilkan 7 hari ke depan
               for (let i = 0; i < 7; i++) {
                 let d = new Date();
                 d.setDate(d.getDate() + i);
-                allDisplayData.push({
-                  dateObj: d,
-                  jam_mulai: item.jam_mulai,
-                  jam_selesai: item.jam_selesai,
-                  kegiatan: item.kegiatan,
-                  nama: item.nama,
-                  rt: item.rt,
-                  status: 'ACC',
-                  badge: 'RUTIN HARIAN',
-                  bgClass: 'bg-purple-50 border-purple-500 text-purple-950',
-                  badgeBg: 'bg-purple-200 text-purple-800'
-                });
+                
+                // Set jam selesai untuk pengecekan kadaluarsa
+                const [jamS, minS] = (item.jam_selesai || "23:59").split(':');
+                let endDateTime = new Date(d);
+                endDateTime.setHours(parseInt(jamS), parseInt(minS), 0);
+
+                if (endDateTime >= now) {
+                  allDisplayData.push({
+                    dateObj: d,
+                    jam_mulai: item.jam_mulai,
+                    jam_selesai: item.jam_selesai,
+                    kegiatan: item.kegiatan,
+                    nama: item.nama,
+                    rt: item.rt,
+                    badge: 'RUTIN HARIAN',
+                    bgClass: 'bg-purple-50 border-purple-500 text-purple-950',
+                    badgeBg: 'bg-purple-200 text-purple-800'
+                  });
+                }
               }
             } else if (MAP_HARI[valRutin] !== undefined) {
-              // Jika hari tertentu (misal "sabtu") -> Generate 4 tanggal ke depan
               const targetDay = MAP_HARI[valRutin];
               const upcomingDates = getDatesForDay(targetDay, 4);
 
               upcomingDates.forEach(d => {
+                const [jamS, minS] = (item.jam_selesai || "23:59").split(':');
+                let endDateTime = new Date(d);
+                endDateTime.setHours(parseInt(jamS), parseInt(minS), 0);
+
+                if (endDateTime >= now) {
+                  allDisplayData.push({
+                    dateObj: d,
+                    jam_mulai: item.jam_mulai,
+                    jam_selesai: item.jam_selesai,
+                    kegiatan: item.kegiatan,
+                    nama: item.nama,
+                    rt: item.rt,
+                    badge: 'RUTIN ' + valRutin.toUpperCase(),
+                    bgClass: 'bg-purple-50 border-purple-500 text-purple-950',
+                    badgeBg: 'bg-purple-200 text-purple-800'
+                  });
+                }
+              });
+            }
+          } else {
+            // Jadwal Biasa
+            if (item.tanggal) {
+              const [jamS, minS] = (item.jam_selesai || "23:59").split(':');
+              const itemEndDateTime = new Date(item.tanggal + `T${jamS.padStart(2,'0')}:${minS.padStart(2,'0')}:00`);
+
+              // HANYA TAMPILKAN JIKA WAKTU SELESAI BELUM LEWAT
+              if (itemEndDateTime >= now) {
+                const d = new Date(item.tanggal + 'T00:00:00');
                 allDisplayData.push({
                   dateObj: d,
                   jam_mulai: item.jam_mulai,
@@ -172,41 +200,24 @@
                   kegiatan: item.kegiatan,
                   nama: item.nama,
                   rt: item.rt,
-                  status: 'ACC',
-                  badge: 'RUTIN ' + valRutin.toUpperCase(),
-                  bgClass: 'bg-purple-50 border-purple-500 text-purple-950',
-                  badgeBg: 'bg-purple-200 text-purple-800'
+                  badge: 'TERBOOKING',
+                  bgClass: 'bg-emerald-50 border-emerald-500 text-emerald-950',
+                  badgeBg: 'bg-emerald-200 text-emerald-800'
                 });
-              });
-            }
-          } else {
-            // Jadwal biasa (sekali booking)
-            if (item.tanggal) {
-              const d = new Date(item.tanggal + 'T00:00:00');
-              const isACC = item.status === 'ACC';
-              allDisplayData.push({
-                dateObj: d,
-                jam_mulai: item.jam_mulai,
-                jam_selesai: item.jam_selesai,
-                kegiatan: item.kegiatan,
-                nama: item.nama,
-                rt: item.rt,
-                status: item.status,
-                badge: isACC ? 'DISETUJUI' : 'PENDING',
-                bgClass: isACC ? 'bg-emerald-50 border-emerald-500 text-emerald-950' : 'bg-amber-50 border-amber-500 text-amber-950',
-                badgeBg: isACC ? 'bg-emerald-200 text-emerald-800' : 'bg-amber-200 text-amber-800'
-              });
+              }
             }
           }
         });
 
+        if (allDisplayData.length === 0) {
+          container.innerHTML = '<p class="text-slate-400 italic">Belum ada jadwal aktif saat ini.</p>';
+          return;
+        }
+
         // Urutkan berdasarkan tanggal terdekat
         allDisplayData.sort((a, b) => a.dateObj - b.dateObj);
 
-        // Ambil 10 data terdekat
-        const displayLimit = allDisplayData.slice(0, 10);
-
-        container.innerHTML = displayLimit.map(item => `
+        container.innerHTML = allDisplayData.slice(0, 10).map(item => `
           <div class="p-2.5 rounded border-l-4 ${item.bgClass} shadow-sm">
             <span class="float-right text-[9px] font-bold px-1.5 py-0.5 rounded ${item.badgeBg}">${item.badge}</span>
             <p class="font-bold">${formatTanggalIndo(item.dateObj)}</p>
@@ -220,17 +231,14 @@
       }
     }
 
-    // Cek Bentrok dengan Jadwal Biasa MAUPUN Jadwal Rutin
+    // Cek Bentrok dengan Jadwal Aktif
     async function cekJadwalBentrok(tanggalInput, jamMulaiBaru, jamSelesaiBaru) {
-      const { data } = await _supabase
-        .from(NAMA_TABEL)
-        .select('*')
-        .in('status', ['ACC', 'Pending']);
+      const { data } = await _supabase.from(NAMA_TABEL).select('*');
 
-      if (!data || data.length === 0) return false;
+      if (!data || data.length === 0) return { bentrok: false };
 
       const dateSelected = new Date(tanggalInput + 'T00:00:00');
-      const daySelectedNum = dateSelected.getDay(); // 0-6
+      const daySelectedNum = dateSelected.getDay();
 
       for (let booking of data) {
         let isBentrokHari = false;
@@ -238,18 +246,12 @@
 
         if (isRutin) {
           const valRutin = booking.is_rutin.toLowerCase().trim();
-          if (valRutin === 'setiap hari') {
-            isBentrokHari = true;
-          } else if (MAP_HARI[valRutin] === daySelectedNum) {
-            isBentrokHari = true;
-          }
+          if (valRutin === 'setiap hari') isBentrokHari = true;
+          else if (MAP_HARI[valRutin] === daySelectedNum) isBentrokHari = true;
         } else {
-          if (booking.tanggal === tanggalInput) {
-            isBentrokHari = true;
-          }
+          if (booking.tanggal === tanggalInput) isBentrokHari = true;
         }
 
-        // Jika harinya sama/cocok, cek jam overlap
         if (isBentrokHari) {
           const mulaiLama = booking.jam_mulai;
           const selesaiLama = booking.jam_selesai;
@@ -262,7 +264,7 @@
             return {
               bentrok: true,
               kegiatan: booking.kegiatan,
-              tipe: isRutin ? `Rutin (${booking.is_rutin})` : 'Jadwal Terisi'
+              tipe: isRutin ? `Rutin (${booking.is_rutin})` : 'Jadwal Terbooking'
             };
           }
         }
@@ -271,7 +273,7 @@
       return { bentrok: false };
     }
 
-    // Handler Submit
+    // Handler Submit Auto-Booking
     async function handleBooking(e) {
       e.preventDefault();
       const btn = document.getElementById('btnSubmit');
@@ -284,6 +286,16 @@
       const jamSelesai = document.getElementById('jamSelesai').value;
       const kegiatan = document.getElementById('kegiatan').value;
 
+      // Cek apakah tanggal/jam yang dipilih sudah lewat dari waktu saat ini
+      const now = new Date();
+      const [jS, mS] = jamSelesai.split(':');
+      const chosenEndDateTime = new Date(tanggal + `T${jS.padStart(2,'0')}:${mS.padStart(2,'0')}:00`);
+
+      if (chosenEndDateTime < now) {
+        alert("⚠️ Waktu atau tanggal yang Anda pilih sudah lewat! Silakan pilih waktu mendatang.");
+        return;
+      }
+
       if (jamMulai >= jamSelesai) {
         alert("Jam Selesai harus lebih lambat dari Jam Mulai!");
         return;
@@ -294,13 +306,13 @@
 
       const resCek = await cekJadwalBentrok(tanggal, jamMulai, jamSelesai);
       if (resCek.bentrok) {
-        alert(`⚠️ MOHON MAAF!\n\nJadwal pada tanggal dan jam tersebut SUDAH BENTROK dengan jadwal ${resCek.tipe}: "${resCek.kegiatan}".\n\nSilakan pilih jam atau hari lain!`);
-        btn.innerText = "📲 Kirim Pengajuan via WA Admin";
+        alert(`⚠️ MOHON MAAF!\n\nJadwal pada tanggal dan jam tersebut SUDAH BENTROK dengan ${resCek.tipe}: "${resCek.kegiatan}".\n\nSilakan pilih jam atau hari lain!`);
+        btn.innerText = "⚡ Booking Jadwal Sekarang";
         btn.disabled = false;
         return;
       }
 
-      btn.innerText = "Mengirim...";
+      btn.innerText = "Menyimpan Booking...";
 
       const payload = {
         nama: nama,
@@ -310,7 +322,7 @@
         jam_mulai: jamMulai,
         jam_selesai: jamSelesai,
         kegiatan: kegiatan,
-        status: 'Pending',
+        status: 'TERBOOKING', // Langsung Terbooking
         is_rutin: 'tidak'
       };
 
@@ -318,21 +330,23 @@
       
       if (error) {
         alert("Gagal menyimpan ke database: " + error.message);
-        btn.innerText = "📲 Kirim Pengajuan via WA Admin";
+        btn.innerText = "⚡ Booking Jadwal Sekarang";
         btn.disabled = false;
         return;
       }
 
-      const dateObj = new Date(tanggal + 'T00:00:00');
-      const pesan = `Halo Admin ,%0A%0ASaya mengajukan booking lapangan:%0A` +
-        `• Nama: ${nama} (${rt})%0A` +
-        `• No WA: ${wa}%0A` +
-        `• Hari/Tgl: ${formatTanggalIndo(dateObj)}%0A` +
-        `• Jam: ${jamMulai} - ${jamSelesai} WIB%0A` +
-        `• Kegiatan: ${kegiatan}%0A%0AMohon konfirmasinya. Terima kasih!%0A%0ALink Konfirmasi :https://rw09gracita.github.io/lapangan-warga/admin.html`;
-
-      window.location.href = `https://wa.me/${NO_WA_ADMIN}?text=${pesan}`;
+      alert("🎉 BERHASIL!\n\nJadwal Anda telah resmi TERBOOKING secara otomatis. Terima kasih!");
+      
+      // Reset Form & Load Ulang Jadwal Realtime
+      document.getElementById('bookingForm').reset();
+      btn.innerText = "⚡ Booking Jadwal Sekarang";
+      btn.disabled = false;
+      
+      loadJadwal();
     }
+
+    // Set minimal tanggal di input date ke hari ini
+    document.getElementById('tanggal').min = new Date().toISOString().split('T')[0];
 
     loadJadwal();
   </script>
