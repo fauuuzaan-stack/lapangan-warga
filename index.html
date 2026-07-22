@@ -6,77 +6,121 @@
   <title>Booking Lapangan RW 09 Gracita</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-</head>
-<body class="bg-slate-100 min-h-screen text-slate-800 pb-10">
 
-  <!-- Header Banner -->
-  <header class="bg-teal-700 text-white py-6 px-4 shadow-md">
+  <!-- Library Animasi Tambahan (Animate.css) -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+
+  <style>
+    /* Custom Keyframes & Transitions */
+    .card-hover {
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .card-hover:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 10px 20px -5px rgba(0, 0, 0, 0.1);
+    }
+    .btn-bounce {
+      transition: transform 0.15s ease, background-color 0.2s ease;
+    }
+    .btn-bounce:active {
+      transform: scale(0.97);
+    }
+    /* Pulse Dot Effect */
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.85); }
+    }
+    .live-dot {
+      animation: pulse-dot 1.8s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 min-h-screen text-slate-800 pb-10 font-sans">
+
+  <!-- Header Banner dengan Efek Slide Down -->
+  <header class="bg-teal-700 text-white py-6 px-4 shadow-md animate__animated animate__fadeInDown">
     <div class="max-w-4xl mx-auto flex justify-between items-center">
       <div>
-        <h1 class="text-2xl font-bold">🏟️ Booking Lapangan RW 09 Gracita</h1>
-        <p class="text-teal-100 text-sm mt-1">Sistem Jadwal Transparan & Auto-Booking Realtime</p>
+        <h1 class="text-2xl font-bold flex items-center gap-2">
+          <span>🏟️</span> Booking Lapangan RW 09
+        </h1>
+        <p class="text-teal-100 text-xs md:text-sm mt-1 flex items-center gap-1.5">
+          <span class="inline-block w-2 h-2 rounded-full bg-emerald-400 live-dot"></span>
+          Sistem Jadwal Transparan & Auto-Booking Realtime
+        </p>
       </div>
-      <a href="admin.html" class="text-xs bg-teal-800 hover:bg-teal-900 px-3 py-1.5 rounded text-teal-100 border border-teal-600 font-bold">Menu Admin</a>
+      <a href="admin.html" class="btn-bounce text-xs bg-teal-800 hover:bg-teal-900 px-3 py-2 rounded-lg text-teal-100 border border-teal-600 font-bold shadow-sm">
+        ⚙️ Admin
+      </a>
     </div>
   </header>
 
   <!-- Main Content -->
   <main class="max-w-4xl mx-auto mt-6 px-4 grid grid-cols-1 md:grid-cols-3 gap-6">
     
-    <!-- Form Booking (Kiri) -->
-    <section class="md:col-span-2 bg-white p-6 rounded-xl shadow-sm border border-slate-200">
-      <h2 class="text-lg font-bold text-teal-800 border-b-2 border-teal-100 pb-2 mb-4">📝 Form Pengajuan Jadwal</h2>
+    <!-- Form Booking (Efek Fade In Left) -->
+    <section class="md:col-span-2 bg-white p-6 rounded-2xl shadow-sm border border-slate-200 animate__animated animate__fadeInLeft">
+      <h2 class="text-lg font-bold text-teal-800 border-b-2 border-teal-100 pb-2 mb-4 flex items-center gap-2">
+        <span>📝</span> Form Pengajuan Jadwal
+      </h2>
       <form id="bookingForm" onsubmit="handleBooking(event)" class="space-y-4">
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Pemesan *</label>
-          <input type="text" id="nama" required placeholder="Contoh: Budi Santoso" class="w-full px-3 py-2 border rounded-lg text-sm">
+          <input type="text" id="nama" required placeholder="Contoh: Budi Santoso" class="w-full px-3 py-2.5 border rounded-xl text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none transition">
         </div>
         <div class="grid grid-cols-2 gap-4">
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Asal RT *</label>
-            <input type="text" id="rt" required placeholder="RT 03" class="w-full px-3 py-2 border rounded-lg text-sm">
+            <input type="text" id="rt" required placeholder="RT 03" class="w-full px-3 py-2.5 border rounded-xl text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none transition">
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">No. WhatsApp *</label>
-            <input type="tel" id="wa" required placeholder="081234567890" class="w-full px-3 py-2 border rounded-lg text-sm">
+            <input type="tel" id="wa" required placeholder="081234567890" class="w-full px-3 py-2.5 border rounded-xl text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none transition">
           </div>
         </div>
         <div class="grid grid-cols-3 gap-3">
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal *</label>
-            <input type="date" id="tanggal" required class="w-full px-2 py-2 border rounded-lg text-sm">
+            <input type="date" id="tanggal" required class="w-full px-2 py-2.5 border rounded-xl text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none transition">
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Mulai *</label>
-            <input type="time" id="jamMulai" required class="w-full px-2 py-2 border rounded-lg text-sm">
+            <input type="time" id="jamMulai" required class="w-full px-2 py-2.5 border rounded-xl text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none transition">
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Selesai *</label>
-            <input type="time" id="jamSelesai" required class="w-full px-2 py-2 border rounded-lg text-sm">
+            <input type="time" id="jamSelesai" required class="w-full px-2 py-2.5 border rounded-xl text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none transition">
           </div>
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">Kegiatan *</label>
-          <input type="text" id="kegiatan" required placeholder="Main Voli / Badminton" class="w-full px-3 py-2 border rounded-lg text-sm">
+          <input type="text" id="kegiatan" required placeholder="Main Voli / Badminton" class="w-full px-3 py-2.5 border rounded-xl text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none transition">
         </div>
-        <button type="submit" id="btnSubmit" class="w-full bg-emerald-600 text-white font-bold py-2.5 rounded-lg text-sm hover:bg-emerald-700 transition">
-          ⚡ Booking Jadwal Sekarang
+        <button type="submit" id="btnSubmit" class="btn-bounce w-full bg-emerald-600 text-white font-bold py-3 rounded-xl text-sm hover:bg-emerald-700 shadow-md transition flex justify-center items-center gap-2">
+          <span>⚡</span> Booking Jadwal Sekarang
         </button>
       </form>
     </section>
 
-    <!-- Sidebar Jadwal (Kanan) -->
-    <section class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
-      <h3 class="text-sm font-bold text-teal-800 border-b pb-2">📅 Daftar Jadwal Aktif</h3>
+    <!-- Sidebar Jadwal (Efek Fade In Right) -->
+    <section class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 space-y-4 animate__animated animate__fadeInRight">
+      <h3 class="text-sm font-bold text-teal-800 border-b pb-2 flex items-center justify-between">
+        <span>📅 Daftar Jadwal Aktif</span>
+        <span class="inline-block w-2 h-2 rounded-full bg-emerald-500 live-dot"></span>
+      </h3>
       
       <!-- Keterangan Status -->
       <div class="flex flex-wrap gap-1.5 text-[10px] font-semibold">
-        <span class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded border border-emerald-300">✓ TERBOOKING</span>
-        <span class="bg-purple-100 text-purple-800 px-2 py-0.5 rounded border border-purple-300">🔄 RUTIN</span>
+        <span class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full border border-emerald-300 flex items-center gap-1">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> TERBOOKING
+        </span>
+        <span class="bg-purple-100 text-purple-800 px-2 py-0.5 rounded-full border border-purple-300 flex items-center gap-1">
+          <span class="w-1.5 h-1.5 rounded-full bg-purple-500"></span> RUTIN
+        </span>
       </div>
 
       <!-- Container Daftar Jadwal -->
-      <div id="jadwalList" class="space-y-2 text-xs">
+      <div id="jadwalList" class="space-y-2.5 text-xs">
         <p class="text-slate-400 italic">Memuat jadwal...</p>
       </div>
     </section>
@@ -97,7 +141,6 @@
       return dateObj.toLocaleDateString('id-ID', opsi);
     }
 
-    // Format Jam Rapi: 17.00 - 17.30 WIB
     function formatJamTampil(mulai, selesai) {
       const cleanMulai = mulai.substring(0, 5).replace(':', '.');
       const cleanSelesai = selesai.substring(0, 5).replace(':', '.');
@@ -121,7 +164,6 @@
       return dates;
     }
 
-    // Load Jadwal & Presisi Cek Waktu Kadaluarsa Hingga Menit
     async function loadJadwal() {
       const container = document.getElementById('jadwalList');
       try {
@@ -189,13 +231,11 @@
               });
             }
           } else {
-            // Jadwal Sekali Booking
             if (item.tanggal) {
               const [jamS, minS] = item.jam_selesai.split(':');
               const [thn, bln, tgl] = item.tanggal.split('-');
               const itemEndDateTime = new Date(parseInt(thn), parseInt(bln) - 1, parseInt(tgl), parseInt(jamS), parseInt(minS), 0);
 
-              // Cek Presisi: Jika Waktu Selesai > Waktu Sekarang, maka TAMPILKAN
               if (itemEndDateTime > now) {
                 const d = new Date(parseInt(thn), parseInt(bln) - 1, parseInt(tgl));
                 allDisplayData.push({
@@ -221,10 +261,11 @@
 
         allDisplayData.sort((a, b) => a.dateObj - b.dateObj);
 
-        container.innerHTML = allDisplayData.slice(0, 10).map(item => `
-          <div class="p-2.5 rounded border-l-4 ${item.bgClass} shadow-sm">
-            <span class="float-right text-[9px] font-bold px-1.5 py-0.5 rounded ${item.badgeBg}">${item.badge}</span>
-            <p class="font-bold">${formatTanggalIndo(item.dateObj)}</p>
+        // Render dengan Efek Card Hover
+        container.innerHTML = allDisplayData.slice(0, 10).map((item, idx) => `
+          <div class="card-hover p-3 rounded-xl border-l-4 ${item.bgClass} shadow-sm animate__animated animate__fadeInUp" style="animation-delay: ${idx * 0.08}s">
+            <span class="float-right text-[9px] font-bold px-2 py-0.5 rounded-full ${item.badgeBg}">${item.badge}</span>
+            <p class="font-bold text-slate-800">${formatTanggalIndo(item.dateObj)}</p>
             <p class="text-[11px] font-semibold text-slate-700 mt-0.5">⏰ ${formatJamTampil(item.jam_mulai, item.jam_selesai)}</p>
             <p class="text-slate-600 mt-1">🏀 ${item.kegiatan} (${item.nama} - ${item.rt})</p>
           </div>
@@ -304,7 +345,7 @@
         return;
       }
 
-      btn.innerText = "Mengecek Jadwal...";
+      btn.innerText = "⏳ Mengecek Jadwal...";
       btn.disabled = true;
 
       const resCek = await cekJadwalBentrok(tanggal, jamMulai, jamSelesai);
@@ -315,7 +356,7 @@
         return;
       }
 
-      btn.innerText = "Menyimpan Booking...";
+      btn.innerText = "💾 Menyimpan Booking...";
 
       const payload = {
         nama: nama,
@@ -349,7 +390,6 @@
 
     document.getElementById('tanggal').min = new Date().toISOString().split('T')[0];
 
-    // Auto-refresh jadwal setiap 30 detik untuk memastikan jam kadaluarsa selalu update
     loadJadwal();
     setInterval(loadJadwal, 30000);
   </script>
