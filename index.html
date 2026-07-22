@@ -97,6 +97,13 @@
       return dateObj.toLocaleDateString('id-ID', opsi);
     }
 
+    // Format Jam Rapi: 17.00 - 17.30 WIB
+    function formatJamTampil(mulai, selesai) {
+      const cleanMulai = mulai.substring(0, 5).replace(':', '.');
+      const cleanSelesai = selesai.substring(0, 5).replace(':', '.');
+      return `${cleanMulai} - ${cleanSelesai} WIB`;
+    }
+
     function getDatesForDay(dayIndex, count = 4) {
       const dates = [];
       let today = new Date();
@@ -114,20 +121,18 @@
       return dates;
     }
 
-    // Load Jadwal & Filter Otomatis Waktu yang Sudah Lewat
+    // Load Jadwal & Presisi Cek Waktu Kadaluarsa Hingga Menit
     async function loadJadwal() {
       const container = document.getElementById('jadwalList');
       try {
-        const { data, error } = await _supabase
-          .from(NAMA_TABEL)
-          .select('*');
+        const { data, error } = await _supabase.from(NAMA_TABEL).select('*');
 
         if (error || !data || data.length === 0) {
           container.innerHTML = '<p class="text-slate-400 italic">Belum ada jadwal aktif saat ini.</p>';
           return;
         }
 
-        const now = new Date(); // Waktu saat ini
+        const now = new Date(); 
         let allDisplayData = [];
 
         data.forEach(item => {
@@ -141,12 +146,11 @@
                 let d = new Date();
                 d.setDate(d.getDate() + i);
                 
-                // Set jam selesai untuk pengecekan kadaluarsa
-                const [jamS, minS] = (item.jam_selesai || "23:59").split(':');
+                const [jamS, minS] = item.jam_selesai.split(':');
                 let endDateTime = new Date(d);
-                endDateTime.setHours(parseInt(jamS), parseInt(minS), 0);
+                endDateTime.setHours(parseInt(jamS), parseInt(minS), 0, 0);
 
-                if (endDateTime >= now) {
+                if (endDateTime > now) {
                   allDisplayData.push({
                     dateObj: d,
                     jam_mulai: item.jam_mulai,
@@ -165,11 +169,11 @@
               const upcomingDates = getDatesForDay(targetDay, 4);
 
               upcomingDates.forEach(d => {
-                const [jamS, minS] = (item.jam_selesai || "23:59").split(':');
+                const [jamS, minS] = item.jam_selesai.split(':');
                 let endDateTime = new Date(d);
-                endDateTime.setHours(parseInt(jamS), parseInt(minS), 0);
+                endDateTime.setHours(parseInt(jamS), parseInt(minS), 0, 0);
 
-                if (endDateTime >= now) {
+                if (endDateTime > now) {
                   allDisplayData.push({
                     dateObj: d,
                     jam_mulai: item.jam_mulai,
@@ -185,14 +189,15 @@
               });
             }
           } else {
-            // Jadwal Biasa
+            // Jadwal Sekali Booking
             if (item.tanggal) {
-              const [jamS, minS] = (item.jam_selesai || "23:59").split(':');
-              const itemEndDateTime = new Date(item.tanggal + `T${jamS.padStart(2,'0')}:${minS.padStart(2,'0')}:00`);
+              const [jamS, minS] = item.jam_selesai.split(':');
+              const [thn, bln, tgl] = item.tanggal.split('-');
+              const itemEndDateTime = new Date(parseInt(thn), parseInt(bln) - 1, parseInt(tgl), parseInt(jamS), parseInt(minS), 0);
 
-              // HANYA TAMPILKAN JIKA WAKTU SELESAI BELUM LEWAT
-              if (itemEndDateTime >= now) {
-                const d = new Date(item.tanggal + 'T00:00:00');
+              // Cek Presisi: Jika Waktu Selesai > Waktu Sekarang, maka TAMPILKAN
+              if (itemEndDateTime > now) {
+                const d = new Date(parseInt(thn), parseInt(bln) - 1, parseInt(tgl));
                 allDisplayData.push({
                   dateObj: d,
                   jam_mulai: item.jam_mulai,
@@ -214,14 +219,13 @@
           return;
         }
 
-        // Urutkan berdasarkan tanggal terdekat
         allDisplayData.sort((a, b) => a.dateObj - b.dateObj);
 
         container.innerHTML = allDisplayData.slice(0, 10).map(item => `
           <div class="p-2.5 rounded border-l-4 ${item.bgClass} shadow-sm">
             <span class="float-right text-[9px] font-bold px-1.5 py-0.5 rounded ${item.badgeBg}">${item.badge}</span>
             <p class="font-bold">${formatTanggalIndo(item.dateObj)}</p>
-            <p class="text-[11px] font-semibold text-slate-700 mt-0.5">⏰ ${item.jam_mulai} - ${item.jam_selesai} WIB</p>
+            <p class="text-[11px] font-semibold text-slate-700 mt-0.5">⏰ ${formatJamTampil(item.jam_mulai, item.jam_selesai)}</p>
             <p class="text-slate-600 mt-1">🏀 ${item.kegiatan} (${item.nama} - ${item.rt})</p>
           </div>
         `).join('');
@@ -231,13 +235,13 @@
       }
     }
 
-    // Cek Bentrok dengan Jadwal Aktif
     async function cekJadwalBentrok(tanggalInput, jamMulaiBaru, jamSelesaiBaru) {
       const { data } = await _supabase.from(NAMA_TABEL).select('*');
 
       if (!data || data.length === 0) return { bentrok: false };
 
-      const dateSelected = new Date(tanggalInput + 'T00:00:00');
+      const [thn, bln, tgl] = tanggalInput.split('-');
+      const dateSelected = new Date(parseInt(thn), parseInt(bln) - 1, parseInt(tgl));
       const daySelectedNum = dateSelected.getDay();
 
       for (let booking of data) {
@@ -273,7 +277,6 @@
       return { bentrok: false };
     }
 
-    // Handler Submit Auto-Booking
     async function handleBooking(e) {
       e.preventDefault();
       const btn = document.getElementById('btnSubmit');
@@ -286,13 +289,13 @@
       const jamSelesai = document.getElementById('jamSelesai').value;
       const kegiatan = document.getElementById('kegiatan').value;
 
-      // Cek apakah tanggal/jam yang dipilih sudah lewat dari waktu saat ini
       const now = new Date();
       const [jS, mS] = jamSelesai.split(':');
-      const chosenEndDateTime = new Date(tanggal + `T${jS.padStart(2,'0')}:${mS.padStart(2,'0')}:00`);
+      const [thn, bln, tgl] = tanggal.split('-');
+      const chosenEndDateTime = new Date(parseInt(thn), parseInt(bln) - 1, parseInt(tgl), parseInt(jS), parseInt(mS), 0);
 
-      if (chosenEndDateTime < now) {
-        alert("⚠️ Waktu atau tanggal yang Anda pilih sudah lewat! Silakan pilih waktu mendatang.");
+      if (chosenEndDateTime <= now) {
+        alert("⚠️ Jam/tanggal yang Anda pilih sudah lewat! Silakan pilih jam mendatang.");
         return;
       }
 
@@ -322,7 +325,7 @@
         jam_mulai: jamMulai,
         jam_selesai: jamSelesai,
         kegiatan: kegiatan,
-        status: 'TERBOOKING', // Langsung Terbooking
+        status: 'TERBOOKING',
         is_rutin: 'tidak'
       };
 
@@ -335,9 +338,8 @@
         return;
       }
 
-      alert("🎉 BERHASIL!\n\nJadwal Anda telah resmi TERBOOKING secara otomatis. Terima kasih!");
+      alert("🎉 BERHASIL!\n\nJadwal Anda telah resmi TERBOOKING secara otomatis.");
       
-      // Reset Form & Load Ulang Jadwal Realtime
       document.getElementById('bookingForm').reset();
       btn.innerText = "⚡ Booking Jadwal Sekarang";
       btn.disabled = false;
@@ -345,10 +347,11 @@
       loadJadwal();
     }
 
-    // Set minimal tanggal di input date ke hari ini
     document.getElementById('tanggal').min = new Date().toISOString().split('T')[0];
 
+    // Auto-refresh jadwal setiap 30 detik untuk memastikan jam kadaluarsa selalu update
     loadJadwal();
+    setInterval(loadJadwal, 30000);
   </script>
 </body>
 </html>
