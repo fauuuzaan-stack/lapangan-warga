@@ -4,124 +4,225 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Booking Lapangan RW 09 Gracita</title>
+  
+  <!-- Tailwind CSS & Google Fonts -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
-  <!-- Library Animasi Tambahan (Animate.css) -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
   <style>
-    /* Custom Keyframes & Transitions */
-    .card-hover {
-      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #F8FAFC;
     }
-    .card-hover:hover {
+
+    /* Animasi Shimmer / Skeleton Loader (Style Gojek) */
+    @keyframes shimmer {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+    .skeleton {
+      background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.5s infinite;
+    }
+
+    /* Spring Elastic Animation on Button Click */
+    .btn-spring {
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .btn-spring:active {
+      transform: scale(0.95);
+    }
+
+    /* Card Entry Animation Staggered */
+    @keyframes slideUpFade {
+      from {
+        opacity: 0;
+        transform: translateY(16px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .animate-slide-up {
+      animation: slideUpFade 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Card Hover Glow */
+    .card-gojek {
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .card-gojek:hover {
       transform: translateY(-3px);
-      box-shadow: 0 10px 20px -5px rgba(0, 0, 0, 0.1);
+      box-shadow: 0 12px 24px -8px rgba(15, 118, 110, 0.15);
     }
-    .btn-bounce {
-      transition: transform 0.15s ease, background-color 0.2s ease;
-    }
-    .btn-bounce:active {
-      transform: scale(0.97);
-    }
-    /* Pulse Dot Effect */
-    @keyframes pulse-dot {
+
+    /* Live Pulsing Dot */
+    @keyframes livePulse {
       0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.4; transform: scale(0.85); }
+      50% { opacity: 0.35; transform: scale(0.85); }
     }
-    .live-dot {
-      animation: pulse-dot 1.8s infinite ease-in-out;
+    .pulse-dot {
+      animation: livePulse 1.8s infinite ease-in-out;
+    }
+
+    /* Custom Input Focus Glow */
+    .input-gojek:focus {
+      border-color: #0d9488;
+      box-shadow: 0 0 0 4px rgba(13, 148, 136, 0.12);
+      outline: none;
     }
   </style>
 </head>
-<body class="bg-slate-100 min-h-screen text-slate-800 pb-10 font-sans">
+<body class="text-slate-800 min-h-screen pb-12 antialiased">
 
-  <!-- Header Banner dengan Efek Slide Down -->
-  <header class="bg-teal-700 text-white py-6 px-4 shadow-md animate__animated animate__fadeInDown">
-    <div class="max-w-4xl mx-auto flex justify-between items-center">
-      <div>
-        <h1 class="text-2xl font-bold flex items-center gap-2">
-          <span>🏟️</span> Booking Lapangan RW 09
-        </h1>
-        <p class="text-teal-100 text-xs md:text-sm mt-1 flex items-center gap-1.5">
-          <span class="inline-block w-2 h-2 rounded-full bg-emerald-400 live-dot"></span>
-          Sistem Jadwal Transparan & Auto-Booking Realtime
-        </p>
+  <!-- Modal Kustom Notifikasi (Pengganti alert) -->
+  <div id="customModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4 transition-opacity duration-300">
+    <div id="customModalBox" class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl transform transition-all scale-95 opacity-0 space-y-4 text-center">
+      <div id="modalIcon" class="w-12 h-12 rounded-full bg-teal-100 text-teal-700 flex items-center justify-center mx-auto text-2xl">
+        ⚠️
       </div>
-      <a href="admin.html" class="btn-bounce text-xs bg-teal-800 hover:bg-teal-900 px-3 py-2 rounded-lg text-teal-100 border border-teal-600 font-bold shadow-sm">
-        ⚙️ Admin
+      <div>
+        <h3 id="modalTitle" class="text-base font-bold text-slate-800">Pemberitahuan</h3>
+        <p id="modalMessage" class="text-xs text-slate-600 mt-1 leading-relaxed"></p>
+      </div>
+      <button onclick="closeModal()" class="btn-spring w-full bg-slate-800 hover:bg-slate-900 text-white font-bold py-2.5 rounded-xl text-xs shadow-md">
+        Mengerti
+      </button>
+    </div>
+  </div>
+
+  <!-- Toast Success Notification -->
+  <div id="toast" class="fixed top-5 left-1/2 transform -translate-x-1/2 z-50 translate-y-[-100px] opacity-0 transition-all duration-300 pointer-events-none">
+    <div class="bg-emerald-600 text-white px-5 py-3 rounded-2xl shadow-xl flex items-center gap-3 text-xs font-semibold">
+      <span class="text-lg">🎉</span>
+      <span id="toastMsg">Jadwal berhasil terbooking!</span>
+    </div>
+  </div>
+
+  <!-- Header Banner Super-App Style -->
+  <header class="bg-gradient-to-r from-teal-800 via-teal-700 to-emerald-700 text-white py-6 px-4 shadow-lg sticky top-0 z-30">
+    <div class="max-w-4xl mx-auto flex justify-between items-center">
+      <div class="flex items-center gap-3">
+        <!-- Logo Lapangan (Foto SVG / Image) -->
+        <div class="w-11 h-11 rounded-2xl bg-white/10 backdrop-blur-md p-1 border border-white/20 flex items-center justify-center shadow-inner shrink-0">
+          <svg class="w-7 h-7 text-emerald-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg md:text-xl font-extrabold tracking-tight">Lapangan RW 09 Gracita</h1>
+          <p class="text-teal-100 text-[11px] font-medium flex items-center gap-1.5 mt-0.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 pulse-dot inline-block"></span>
+            Auto-Booking Realtime & Transparan
+          </p>
+        </div>
+      </div>
+      <a href="admin.html" class="btn-spring bg-white/15 hover:bg-white/25 text-white px-3.5 py-2 rounded-xl text-xs font-bold border border-white/20 backdrop-blur-md flex items-center gap-1.5 shadow-sm">
+        <span>⚙️</span>
+        <span class="hidden sm:inline">Menu</span> Admin
       </a>
     </div>
   </header>
 
-  <!-- Main Content -->
+  <!-- Main Content Layout -->
   <main class="max-w-4xl mx-auto mt-6 px-4 grid grid-cols-1 md:grid-cols-3 gap-6">
     
-    <!-- Form Booking (Efek Fade In Left) -->
-    <section class="md:col-span-2 bg-white p-6 rounded-2xl shadow-sm border border-slate-200 animate__animated animate__fadeInLeft">
-      <h2 class="text-lg font-bold text-teal-800 border-b-2 border-teal-100 pb-2 mb-4 flex items-center gap-2">
-        <span>📝</span> Form Pengajuan Jadwal
-      </h2>
+    <!-- Form Booking (Kiri) -->
+    <section class="md:col-span-2 bg-white p-6 rounded-3xl shadow-sm border border-slate-200/80 space-y-5">
+      <div class="border-b border-slate-100 pb-3 flex items-center justify-between">
+        <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+          <span class="text-teal-600 text-lg">📝</span> Form Pengajuan Jadwal
+        </h2>
+        <span class="text-[10px] font-semibold bg-teal-50 text-teal-700 px-2.5 py-1 rounded-full border border-teal-200/60">
+          Langsung Aktif
+        </span>
+      </div>
+
       <form id="bookingForm" onsubmit="handleBooking(event)" class="space-y-4">
+        <!-- Nama Pemesan -->
         <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Pemesan *</label>
-          <input type="text" id="nama" required placeholder="Contoh: Budi Santoso" class="w-full px-3 py-2.5 border rounded-xl text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none transition">
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">Nama Pemesan *</label>
+          <input type="text" id="nama" required placeholder="Contoh: Ronaldo" class="input-gojek w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 placeholder:text-slate-400 transition">
         </div>
-        <div class="grid grid-cols-2 gap-4">
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Asal RT *</label>
-            <input type="text" id="rt" required placeholder="RT 03" class="w-full px-3 py-2.5 border rounded-xl text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none transition">
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">No. WhatsApp *</label>
-            <input type="tel" id="wa" required placeholder="081234567890" class="w-full px-3 py-2.5 border rounded-xl text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none transition">
-          </div>
+
+        <!-- Asal RT (Dropdown Menu) -->
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">Asal RT / Wilayah *</label>
+          <select id="rt" required class="input-gojek w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 bg-white transition cursor-pointer">
+            <option value="" disabled selected>-- Pilih RT / Wilayah --</option>
+            <option value="RT 01">RT 01</option>
+            <option value="RT 02">RT 02</option>
+            <option value="RT 03">RT 03</option>
+            <option value="RW 09">RW 09</option>
+            <option value="Gabungan">Gabungan</option>
+          </select>
         </div>
+
+        <!-- Waktu & Jam -->
         <div class="grid grid-cols-3 gap-3">
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal *</label>
-            <input type="date" id="tanggal" required class="w-full px-2 py-2.5 border rounded-xl text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none transition">
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">Tanggal *</label>
+            <input type="date" id="tanggal" required class="input-gojek w-full px-2 py-2.5 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 transition">
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Mulai *</label>
-            <input type="time" id="jamMulai" required class="w-full px-2 py-2.5 border rounded-xl text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none transition">
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">Mulai *</label>
+            <input type="time" id="jamMulai" required class="input-gojek w-full px-2 py-2.5 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 transition">
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Selesai *</label>
-            <input type="time" id="jamSelesai" required class="w-full px-2 py-2.5 border rounded-xl text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none transition">
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">Selesai *</label>
+            <input type="time" id="jamSelesai" required class="input-gojek w-full px-2 py-2.5 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 transition">
           </div>
         </div>
+
+        <!-- Kegiatan -->
         <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Kegiatan *</label>
-          <input type="text" id="kegiatan" required placeholder="Main Voli / Badminton" class="w-full px-3 py-2.5 border rounded-xl text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none transition">
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">Kegiatan / Olahraga *</label>
+          <input type="text" id="kegiatan" required placeholder="Main Voli / Badminton" class="input-gojek w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 placeholder:text-slate-400 transition">
         </div>
-        <button type="submit" id="btnSubmit" class="btn-bounce w-full bg-emerald-600 text-white font-bold py-3 rounded-xl text-sm hover:bg-emerald-700 shadow-md transition flex justify-center items-center gap-2">
-          <span>⚡</span> Booking Jadwal Sekarang
+
+        <!-- Submit Button Elastic -->
+        <button type="submit" id="btnSubmit" class="btn-spring w-full bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white font-bold py-3.5 rounded-2xl text-xs shadow-md shadow-teal-600/20 flex items-center justify-center gap-2">
+          <span>⚡</span>
+          <span>BOOKING JADWAL SEKARANG</span>
         </button>
       </form>
     </section>
 
-    <!-- Sidebar Jadwal (Efek Fade In Right) -->
-    <section class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 space-y-4 animate__animated animate__fadeInRight">
-      <h3 class="text-sm font-bold text-teal-800 border-b pb-2 flex items-center justify-between">
-        <span>📅 Daftar Jadwal Aktif</span>
-        <span class="inline-block w-2 h-2 rounded-full bg-emerald-500 live-dot"></span>
-      </h3>
-      
+    <!-- Sidebar Daftar Jadwal (Kanan) -->
+    <section class="bg-white p-5 rounded-3xl shadow-sm border border-slate-200/80 space-y-4">
+      <div class="border-b border-slate-100 pb-3 flex items-center justify-between">
+        <h3 class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+          <span>📅</span> Daftar Jadwal Aktif
+        </h3>
+        <span class="w-2 h-2 rounded-full bg-emerald-500 pulse-dot"></span>
+      </div>
+
       <!-- Keterangan Status -->
-      <div class="flex flex-wrap gap-1.5 text-[10px] font-semibold">
-        <span class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full border border-emerald-300 flex items-center gap-1">
+      <div class="flex flex-wrap gap-1.5 text-[10px] font-bold">
+        <span class="bg-emerald-50 text-emerald-700 px-2.5 py-1 rounded-full border border-emerald-200/80 flex items-center gap-1">
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> TERBOOKING
         </span>
-        <span class="bg-purple-100 text-purple-800 px-2 py-0.5 rounded-full border border-purple-300 flex items-center gap-1">
+        <span class="bg-purple-50 text-purple-700 px-2.5 py-1 rounded-full border border-purple-200/80 flex items-center gap-1">
           <span class="w-1.5 h-1.5 rounded-full bg-purple-500"></span> RUTIN
         </span>
       </div>
 
       <!-- Container Daftar Jadwal -->
-      <div id="jadwalList" class="space-y-2.5 text-xs">
-        <p class="text-slate-400 italic">Memuat jadwal...</p>
+      <div id="jadwalList" class="space-y-2.5 text-xs min-h-[220px]">
+        <!-- Skeleton Loader Shown by Default -->
+        <div class="p-3.5 rounded-2xl border border-slate-100 space-y-2">
+          <div class="h-3 w-3/4 skeleton rounded-md"></div>
+          <div class="h-2.5 w-1/2 skeleton rounded-md"></div>
+          <div class="h-2.5 w-2/3 skeleton rounded-md"></div>
+        </div>
+        <div class="p-3.5 rounded-2xl border border-slate-100 space-y-2">
+          <div class="h-3 w-3/4 skeleton rounded-md"></div>
+          <div class="h-2.5 w-1/2 skeleton rounded-md"></div>
+          <div class="h-2.5 w-2/3 skeleton rounded-md"></div>
+        </div>
       </div>
     </section>
 
@@ -136,15 +237,54 @@
 
     const MAP_HARI = { "minggu": 0, "senin": 1, "selasa": 2, "rabu": 3, "kamis": 4, "jumat": 5, "sabtu": 6 };
 
+    // Format Tanggal Indonesia (Misal: Kamis, 23 Juli 2026)
     function formatTanggalIndo(dateObj) {
       const opsi = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
       return dateObj.toLocaleDateString('id-ID', opsi);
     }
 
+    // Format Jam Bersih: 17.00 - 18.30 WIB
     function formatJamTampil(mulai, selesai) {
+      if (!mulai || !selesai) return '-';
       const cleanMulai = mulai.substring(0, 5).replace(':', '.');
       const cleanSelesai = selesai.substring(0, 5).replace(':', '.');
       return `${cleanMulai} - ${cleanSelesai} WIB`;
+    }
+
+    function showModal(title, msg, icon = "⚠️") {
+      document.getElementById('modalTitle').innerText = title;
+      document.getElementById('modalMessage').innerText = msg;
+      document.getElementById('modalIcon').innerText = icon;
+      
+      const modal = document.getElementById('customModal');
+      const box = document.getElementById('customModalBox');
+      
+      modal.classList.remove('hidden');
+      setTimeout(() => {
+        box.classList.remove('scale-95', 'opacity-0');
+        box.classList.add('scale-100', 'opacity-100');
+      }, 10);
+    }
+
+    function closeModal() {
+      const modal = document.getElementById('customModal');
+      const box = document.getElementById('customModalBox');
+      
+      box.classList.remove('scale-100', 'opacity-100');
+      box.classList.add('scale-95', 'opacity-0');
+      setTimeout(() => modal.classList.add('hidden'), 200);
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastMsg').innerText = msg;
+      toast.classList.remove('translate-y-[-100px]', 'opacity-0');
+      toast.classList.add('translate-y-0', 'opacity-100');
+
+      setTimeout(() => {
+        toast.classList.remove('translate-y-0', 'opacity-100');
+        toast.classList.add('translate-y-[-100px]', 'opacity-0');
+      }, 3500);
     }
 
     function getDatesForDay(dayIndex, count = 4) {
@@ -164,13 +304,14 @@
       return dates;
     }
 
+    // Load Jadwal Realtime + Presisi Menit Expired Check
     async function loadJadwal() {
       const container = document.getElementById('jadwalList');
       try {
         const { data, error } = await _supabase.from(NAMA_TABEL).select('*');
 
         if (error || !data || data.length === 0) {
-          container.innerHTML = '<p class="text-slate-400 italic">Belum ada jadwal aktif saat ini.</p>';
+          container.innerHTML = '<p class="text-slate-400 italic text-center py-8">Belum ada jadwal aktif saat ini.</p>';
           return;
         }
 
@@ -201,8 +342,8 @@
                     nama: item.nama,
                     rt: item.rt,
                     badge: 'RUTIN HARIAN',
-                    bgClass: 'bg-purple-50 border-purple-500 text-purple-950',
-                    badgeBg: 'bg-purple-200 text-purple-800'
+                    bgClass: 'bg-purple-50/70 border-purple-500 text-purple-950',
+                    badgeBg: 'bg-purple-200/80 text-purple-800'
                   });
                 }
               }
@@ -224,18 +365,20 @@
                     nama: item.nama,
                     rt: item.rt,
                     badge: 'RUTIN ' + valRutin.toUpperCase(),
-                    bgClass: 'bg-purple-50 border-purple-500 text-purple-950',
-                    badgeBg: 'bg-purple-200 text-purple-800'
+                    bgClass: 'bg-purple-50/70 border-purple-500 text-purple-950',
+                    badgeBg: 'bg-purple-200/80 text-purple-800'
                   });
                 }
               });
             }
           } else {
+            // Jadwal Sekali Booking
             if (item.tanggal) {
               const [jamS, minS] = item.jam_selesai.split(':');
               const [thn, bln, tgl] = item.tanggal.split('-');
               const itemEndDateTime = new Date(parseInt(thn), parseInt(bln) - 1, parseInt(tgl), parseInt(jamS), parseInt(minS), 0);
 
+              // Tampilkan HANYA jika waktu selesai > waktu saat ini
               if (itemEndDateTime > now) {
                 const d = new Date(parseInt(thn), parseInt(bln) - 1, parseInt(tgl));
                 allDisplayData.push({
@@ -246,8 +389,8 @@
                   nama: item.nama,
                   rt: item.rt,
                   badge: 'TERBOOKING',
-                  bgClass: 'bg-emerald-50 border-emerald-500 text-emerald-950',
-                  badgeBg: 'bg-emerald-200 text-emerald-800'
+                  bgClass: 'bg-emerald-50/70 border-emerald-500 text-emerald-950',
+                  badgeBg: 'bg-emerald-200/80 text-emerald-800'
                 });
               }
             }
@@ -255,24 +398,24 @@
         });
 
         if (allDisplayData.length === 0) {
-          container.innerHTML = '<p class="text-slate-400 italic">Belum ada jadwal aktif saat ini.</p>';
+          container.innerHTML = '<p class="text-slate-400 italic text-center py-8">Belum ada jadwal aktif saat ini.</p>';
           return;
         }
 
         allDisplayData.sort((a, b) => a.dateObj - b.dateObj);
 
-        // Render dengan Efek Card Hover
+        // Render Staggered Slide-Up Cards
         container.innerHTML = allDisplayData.slice(0, 10).map((item, idx) => `
-          <div class="card-hover p-3 rounded-xl border-l-4 ${item.bgClass} shadow-sm animate__animated animate__fadeInUp" style="animation-delay: ${idx * 0.08}s">
-            <span class="float-right text-[9px] font-bold px-2 py-0.5 rounded-full ${item.badgeBg}">${item.badge}</span>
+          <div class="card-gojek p-3.5 rounded-2xl border-l-4 ${item.bgClass} shadow-xs animate-slide-up" style="animation-delay: ${idx * 0.06}s">
+            <span class="float-right text-[9px] font-extrabold px-2 py-0.5 rounded-full ${item.badgeBg}">${item.badge}</span>
             <p class="font-bold text-slate-800">${formatTanggalIndo(item.dateObj)}</p>
-            <p class="text-[11px] font-semibold text-slate-700 mt-0.5">⏰ ${formatJamTampil(item.jam_mulai, item.jam_selesai)}</p>
-            <p class="text-slate-600 mt-1">🏀 ${item.kegiatan} (${item.nama} - ${item.rt})</p>
+            <p class="text-[11px] font-bold text-teal-800 mt-0.5">⏰ ${formatJamTampil(item.jam_mulai, item.jam_selesai)}</p>
+            <p class="text-slate-600 text-[11px] mt-1 font-medium">🏀 ${item.kegiatan} <span class="text-slate-400">(${item.nama} - ${item.rt})</span></p>
           </div>
         `).join('');
 
       } catch (e) {
-        container.innerHTML = '<p class="text-slate-400">Gagal memuat jadwal.</p>';
+        container.innerHTML = '<p class="text-slate-400 italic text-center py-8">Gagal memuat jadwal.</p>';
       }
     }
 
@@ -322,13 +465,17 @@
       e.preventDefault();
       const btn = document.getElementById('btnSubmit');
 
-      const nama = document.getElementById('nama').value;
+      const nama = document.getElementById('nama').value.trim();
       const rt = document.getElementById('rt').value;
-      const wa = document.getElementById('wa').value;
       const tanggal = document.getElementById('tanggal').value;
       const jamMulai = document.getElementById('jamMulai').value;
       const jamSelesai = document.getElementById('jamSelesai').value;
-      const kegiatan = document.getElementById('kegiatan').value;
+      const kegiatan = document.getElementById('kegiatan').value.trim();
+
+      if (!rt) {
+        showModal("Pilih RT", "Silakan pilih Asal RT / Wilayah dari dropdown terlebih dahulu!");
+        return;
+      }
 
       const now = new Date();
       const [jS, mS] = jamSelesai.split(':');
@@ -336,12 +483,12 @@
       const chosenEndDateTime = new Date(parseInt(thn), parseInt(bln) - 1, parseInt(tgl), parseInt(jS), parseInt(mS), 0);
 
       if (chosenEndDateTime <= now) {
-        alert("⚠️ Jam/tanggal yang Anda pilih sudah lewat! Silakan pilih jam mendatang.");
+        showModal("Waktu Kadaluarsa", "Jam atau tanggal yang Anda pilih sudah lewat! Silakan pilih waktu di masa mendatang.");
         return;
       }
 
       if (jamMulai >= jamSelesai) {
-        alert("Jam Selesai harus lebih lambat dari Jam Mulai!");
+        showModal("Jam Tidak Valid", "Jam Selesai harus lebih lambat dari Jam Mulai!");
         return;
       }
 
@@ -350,8 +497,8 @@
 
       const resCek = await cekJadwalBentrok(tanggal, jamMulai, jamSelesai);
       if (resCek.bentrok) {
-        alert(`⚠️ MOHON MAAF!\n\nJadwal pada tanggal dan jam tersebut SUDAH BENTROK dengan ${resCek.tipe}: "${resCek.kegiatan}".\n\nSilakan pilih jam atau hari lain!`);
-        btn.innerText = "⚡ Booking Jadwal Sekarang";
+        showModal("Jadwal Bentrok!", `Jadwal pada tanggal dan jam tersebut SUDAH TERISI oleh ${resCek.tipe}: "${resCek.kegiatan}". Silakan pilih jam/hari lain!`);
+        btn.innerText = "⚡ BOOKING JADWAL SEKARANG";
         btn.disabled = false;
         return;
       }
@@ -361,7 +508,7 @@
       const payload = {
         nama: nama,
         rt: rt,
-        wa: wa,
+        wa: '-',
         tanggal: tanggal,
         jam_mulai: jamMulai,
         jam_selesai: jamSelesai,
@@ -373,25 +520,26 @@
       const { error } = await _supabase.from(NAMA_TABEL).insert([payload]);
       
       if (error) {
-        alert("Gagal menyimpan ke database: " + error.message);
-        btn.innerText = "⚡ Booking Jadwal Sekarang";
+        showModal("Gagal Menyimpan", error.message);
+        btn.innerText = "⚡ BOOKING JADWAL SEKARANG";
         btn.disabled = false;
         return;
       }
 
-      alert("🎉 BERHASIL!\n\nJadwal Anda telah resmi TERBOOKING secara otomatis.");
+      showToast("Jadwal Anda telah resmi TERBOOKING secara otomatis!");
       
       document.getElementById('bookingForm').reset();
-      btn.innerText = "⚡ Booking Jadwal Sekarang";
+      btn.innerText = "⚡ BOOKING JADWAL SEKARANG";
       btn.disabled = false;
       
       loadJadwal();
     }
 
+    // Set minimal tanggal ke hari ini
     document.getElementById('tanggal').min = new Date().toISOString().split('T')[0];
 
     loadJadwal();
-    setInterval(loadJadwal, 30000);
+    setInterval(loadJadwal, 15000);
   </script>
 </body>
 </html>
