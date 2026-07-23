@@ -106,14 +106,12 @@
   <header class="bg-gradient-to-r from-teal-800 via-teal-700 to-emerald-700 text-white py-6 px-4 shadow-lg sticky top-0 z-30">
     <div class="max-w-4xl mx-auto flex justify-between items-center">
       <div class="flex items-center gap-3">
-        <!-- Logo Lapangan (Foto SVG / Image) -->
-        <div class="w-11 h-11 rounded-2xl bg-white/10 backdrop-blur-md p-1 border border-white/20 flex items-center justify-center shadow-inner shrink-0">
-          <img src="logo.png" alt="Logo Lapangan" class="w-full h-full object-contain rounded-xl" onerror="this.onerror=null; this.src='https://placehold.co/100x100/0d9488/ffffff?text=RW09';">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
-          </svg>
+        <!-- Logo Lapangan PNG/JPG (Otomatis fallback ke placeholder jika belum ada logo.png) -->
+        <div class="w-11 h-11 rounded-2xl bg-white/10 backdrop-blur-md p-0.5 border border-white/20 flex items-center justify-center shadow-inner shrink-0 overflow-hidden">
+          <img src="logo.png" onerror="this.onerror=null; this.src='https://placehold.co/100x100/0d9488/ffffff?text=RW+09';" alt="Logo Lapangan" class="w-full h-full object-cover rounded-xl">
         </div>
         <div>
-          <h1 class="text-lg md:text-xl font-extrabold tracking-tight">Lapangan Serbaguna RW 09 Graha Cipta Tamansari</h1>
+          <h1 class="text-lg md:text-xl font-extrabold tracking-tight">Lapangan RW 09 Gracita</h1>
           <p class="text-teal-100 text-[11px] font-medium flex items-center gap-1.5 mt-0.5">
             <span class="w-2 h-2 rounded-full bg-emerald-400 pulse-dot inline-block"></span>
             Auto-Booking Realtime & Transparan
@@ -145,7 +143,7 @@
         <!-- Nama Pemesan -->
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1.5">Nama Pemesan *</label>
-          <input type="text" id="nama" required placeholder="Contoh: Ronaldo" class="input-gojek w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 placeholder:text-slate-400 transition">
+          <input type="text" id="nama" required placeholder="Contoh: Budi Santoso" class="input-gojek w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 placeholder:text-slate-400 transition">
         </div>
 
         <!-- Asal RT (Dropdown Menu) -->
@@ -180,7 +178,7 @@
         <!-- Kegiatan -->
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1.5">Kegiatan / Olahraga *</label>
-          <input type="text" id="kegiatan" required placeholder="Main Voli / Badminton" class="input-gojek w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 placeholder:text-slate-400 transition">
+          <input type="text" id="kegiatan" required placeholder="Main Voli / Taekwondo / Badminton" class="input-gojek w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 placeholder:text-slate-400 transition">
         </div>
 
         <!-- Submit Button Elastic -->
@@ -237,18 +235,29 @@
 
     const MAP_HARI = { "minggu": 0, "senin": 1, "selasa": 2, "rabu": 3, "kamis": 4, "jumat": 5, "sabtu": 6 };
 
-    // Format Tanggal Indonesia (Misal: Kamis, 23 Juli 2026)
     function formatTanggalIndo(dateObj) {
       const opsi = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
       return dateObj.toLocaleDateString('id-ID', opsi);
     }
 
-    // Format Jam Bersih: 17.00 - 18.30 WIB
     function formatJamTampil(mulai, selesai) {
       if (!mulai || !selesai) return '-';
       const cleanMulai = mulai.substring(0, 5).replace(':', '.');
       const cleanSelesai = selesai.substring(0, 5).replace(':', '.');
       return `${cleanMulai} - ${cleanSelesai} WIB`;
+    }
+
+    // Logika Pendeteksi Ikon Otomatis Berdasarkan Jenis Kegiatan
+    function getIconKegiatan(kegiatan = "") {
+      const k = kegiatan.toLowerCase();
+      if (k.includes("badminton") || k.includes("bulutangkis") || k.includes("tangkis")) return "🏸";
+      if (k.includes("voli") || k.includes("volly")) return "🏐";
+      if (k.includes("futsal") || k.includes("bola") || k.includes("sepak")) return "⚽";
+      if (k.includes("basket")) return "🏀";
+      if (k.includes("senam") || k.includes("aerobik") || k.includes("zumba")) return "🤸";
+      if (k.includes("pingpong") || k.includes("tenis")) return "🏓";
+      if (k.includes("taekwondo") || k.includes("silat") || k.includes("karate") || k.includes("beladiri") || k.includes("bela diri")) return "🥋";
+      return "🏆"; // Ikon default jika kegiatan lainnya
     }
 
     function showModal(title, msg, icon = "⚠️") {
@@ -378,7 +387,6 @@
               const [thn, bln, tgl] = item.tanggal.split('-');
               const itemEndDateTime = new Date(parseInt(thn), parseInt(bln) - 1, parseInt(tgl), parseInt(jamS), parseInt(minS), 0);
 
-              // Tampilkan HANYA jika waktu selesai > waktu saat ini
               if (itemEndDateTime > now) {
                 const d = new Date(parseInt(thn), parseInt(bln) - 1, parseInt(tgl));
                 allDisplayData.push({
@@ -404,13 +412,13 @@
 
         allDisplayData.sort((a, b) => a.dateObj - b.dateObj);
 
-        // Render Staggered Slide-Up Cards
-        container.innerHTML = allDisplayData.slice(0, 10).map((item, idx) => `
+        // Render Staggered Slide-Up Cards dengan Ikon Kegiatan Dinamis
+        container.innerHTML = allDisplayData.slice(0, 15).map((item, idx) => `
           <div class="card-gojek p-3.5 rounded-2xl border-l-4 ${item.bgClass} shadow-xs animate-slide-up" style="animation-delay: ${idx * 0.06}s">
             <span class="float-right text-[9px] font-extrabold px-2 py-0.5 rounded-full ${item.badgeBg}">${item.badge}</span>
             <p class="font-bold text-slate-800">${formatTanggalIndo(item.dateObj)}</p>
             <p class="text-[11px] font-bold text-teal-800 mt-0.5">⏰ ${formatJamTampil(item.jam_mulai, item.jam_selesai)}</p>
-            <p class="text-slate-600 text-[11px] mt-1 font-medium">🏀 ${item.kegiatan} <span class="text-slate-400">(${item.nama} - ${item.rt})</span></p>
+            <p class="text-slate-600 text-[11px] mt-1 font-medium">${getIconKegiatan(item.kegiatan)} ${item.kegiatan} <span class="text-slate-400">(${item.nama} - ${item.rt})</span></p>
           </div>
         `).join('');
 
@@ -535,7 +543,6 @@
       loadJadwal();
     }
 
-    // Set minimal tanggal ke hari ini
     document.getElementById('tanggal').min = new Date().toISOString().split('T')[0];
 
     loadJadwal();
